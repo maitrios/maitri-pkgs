@@ -108,17 +108,11 @@ prepare() {
 package() {
   cd "$srcdir/maitri"
 
-  # Sources with the grant revocation hook move the temporary passwordless sudo
-  # command and its library to maitri-settings. Conditional until no pinned
-  # source predates them (v0.8.0); drop the guard after the 0.8.0 bump.
-  local settings_owns_sudo_grants=0
-  if [[ -f default/libalpm/hooks/05-maitri-passwordless-revoke.hook ]]; then
-    settings_owns_sudo_grants=1
-    # maitri-update cannot start without the library settings now ships. Set
-    # here, not above: makepkg checks only the top-level depends before building,
-    # against a repository that may not publish that settings yet.
-    depends+=('maitri-security-functions')
-  fi
+  # The temporary passwordless sudo command and its library ship from
+  # maitri-settings. maitri-update cannot start without that library. Set
+  # here, not above: makepkg checks only the top-level depends before building,
+  # against a repository that may not publish that settings yet.
+  depends+=('maitri-security-functions')
 
   # Runtime binaries — ship everything in bin/ except the debug helpers
   # that ship from maitri-settings (needed before maitri is installed,
@@ -133,9 +127,7 @@ package() {
         continue
         ;;
       maitri-sudo-passwordless|maitri-security-functions)
-        if (( settings_owns_sudo_grants )); then
-          continue
-        fi
+        continue
         ;;
     esac
     install -Dm755 "$bin" "$pkgdir/usr/bin/$base"
