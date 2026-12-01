@@ -10,9 +10,9 @@
 #    provenance only (empty when cut from a bare commit). maitri and
 #    maitri-settings must always carry identical _tag/_commit/pkgver/pkgrel.
 pkgname='maitri-settings'
-_tag='v0.8.0'
-_commit='2dcb404585e4b1b4b289b9a61bb24a70042874e3'
-pkgver=0.8.0
+_tag='v0.8.1'
+_commit='8de55c75e93228cdd55ebfb7b786a764eee41ef5'
+pkgver=0.8.1
 pkgrel=1
 pkgdesc='maitri user defaults, /etc/skel content, fonts, plymouth theme, and support helpers'
 arch=('x86_64')
