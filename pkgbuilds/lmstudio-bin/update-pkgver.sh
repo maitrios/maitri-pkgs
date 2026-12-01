@@ -15,10 +15,10 @@ resolve() {
 x64_url="$(resolve x64)"
 arm64_url="$(resolve arm64)"
 
-re='^https://installers\.lmstudio\.ai/linux/(x64|arm64)/([0-9]+(\.[0-9]+)+)-([0-9]+)/LM-Studio-\2-\4-(x64|arm64)\.AppImage$'
+re='^https://installers\.lmstudio\.ai/linux/x64/([0-9]+(\.[0-9]+)+)-([0-9]+)/LM-Studio-\1-\3-x64\.AppImage$'
 [[ $x64_url =~ $re ]] || { echo "Error: unexpected x64 download URL: $x64_url" >&2; exit 1; }
-ver="${BASH_REMATCH[2]}"
-build="${BASH_REMATCH[4]}"
+ver="${BASH_REMATCH[1]}"
+build="${BASH_REMATCH[3]}"
 
 # The recipe builds both URLs from one version and build, so refuse a feed that
 # points the architectures at different releases.
