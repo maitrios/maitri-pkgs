@@ -188,7 +188,9 @@ def assign_pkgver(recipe: Path, text: str, value: str) -> str:
     expression = lines[0].strip()
     if "$" not in expression:
         return assign(text, "pkgver", value)
-    if len(expression) >= 2 and expression[0] == expression[-1] and expression[0] in "\"'":
+    if expression.startswith("'"):
+        raise UpdateError(f"pkgver={expression} is single-quoted, so bash never expands it")
+    if len(expression) >= 2 and expression[0] == expression[-1] == '"':
         expression = expression[1:-1]
     pieces: list[tuple[str, str]] = []
     position = 0
@@ -209,6 +211,18 @@ def assign_pkgver(recipe: Path, text: str, value: str) -> str:
             f"found {', '.join(carriers) or 'none'}"
         )
     carrier = carriers[0]
+    if not carrier.startswith("_"):
+        raise UpdateError(
+            f"pkgver={lines[0].strip()} is carried by {carrier}; only a _-prefixed variable can carry it"
+        )
+    own = re.findall(rf"^{re.escape(carrier)}=(.*)$", text, re.M)
+    if len(own) != 1:
+        raise UpdateError(f"{carrier}, which carries pkgver, must be assigned exactly once, at the top level")
+    if any(char in own[0] for char in "$(`"):
+        raise UpdateError(
+            f"{carrier}={own[0].strip()} is derived in turn; move the variable it comes from instead, "
+            "under [vars] in .maitri/upstream.toml, or set pkgver to a literal"
+        )
     at = pieces.index(("var", carrier))
 
     def resolve(part: list[tuple[str, str]]) -> str:

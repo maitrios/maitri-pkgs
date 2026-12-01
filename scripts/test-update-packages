@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Tests for scripts/update-packages that need nothing but bash.
+
+    scripts/test-update-packages
+"""
+
+import importlib.machinery
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+loader = importlib.machinery.SourceFileLoader("update_packages", str(Path(__file__).with_name("update-packages")))
+spec = importlib.util.spec_from_loader(loader.name, loader)
+up = importlib.util.module_from_spec(spec)
+loader.exec_module(up)
+
+
+class AssignPkgver(unittest.TestCase):
+    def rewrite(self, pkgbuild: str, version: str) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            recipe = Path(tmp)
+            (recipe / "PKGBUILD").write_text(pkgbuild)
+            text = up.assign_pkgver(recipe, pkgbuild, version)
+            (recipe / "PKGBUILD").write_text(text)
+            self.assertEqual(up.version_of(recipe)[1], version)
+            return text
+
+    def refuses(self, pkgbuild: str, version: str, message: str) -> None:
+        with self.assertRaisesRegex(up.UpdateError, message):
+            self.rewrite(pkgbuild, version)
+
+    def test_literal(self):
+        self.assertEqual(self.rewrite("pkgver=1.0\npkgrel=1\n", "1.1"), "pkgver=1.1\npkgrel=1\n")
+
+    def test_carrier_moves_and_the_expression_stays(self):
+        before = '_pkgver=1.40.0\n_extver=""\npkgver="${_pkgver}${_extver}"\npkgrel=1\n'
+        after = '_pkgver=1.41.0\n_extver=""\npkgver="${_pkgver}${_extver}"\npkgrel=1\n'
+        self.assertEqual(self.rewrite(before, "1.41.0"), after)
+
+    def test_surrounding_text(self):
+        self.assertEqual(self.rewrite("_v=1.40\npkgver=$_v.0\npkgrel=1\n", "1.41.0"),
+                         "_v=1.41\npkgver=$_v.0\npkgrel=1\n")
+
+    def test_version_that_does_not_fit(self):
+        self.refuses("_v=1.40\npkgver=${_v}.0\npkgrel=1\n", "1.41.1", "does not fit")
+
+    def test_two_carriers(self):
+        self.refuses('_a=1\n_b=40\npkgver="${_a}.${_b}"\npkgrel=1\n', "1.41", "exactly one non-empty")
+
+    def test_command_substitution(self):
+        self.refuses("_v=1.40\npkgver=$(echo $_v)\npkgrel=1\n", "1.41", "cannot follow")
+
+    def test_parameter_expansion(self):
+        self.refuses("_v=1.40\npkgver=${_v//./_}\npkgrel=1\n", "1.41", "cannot follow")
+
+    def test_single_quotes(self):
+        self.refuses("_v=1.40\npkgver='${_v}'\npkgrel=1\n", "1.41", "single-quoted")
+
+    def test_derived_carrier(self):
+        self.refuses('_tag=v1.40\n_pkgver=${_tag#v}\npkgver="${_pkgver}"\npkgrel=1\n', "1.41", "derived in turn")
+
+    def test_reserved_carrier(self):
+        self.refuses('pkgname=foo\npkgrel=1\npkgver="${pkgrel}"\n', "2", "_-prefixed")
+
+
+if __name__ == "__main__":
+    unittest.main()
