@@ -89,6 +89,13 @@ problem() {
   problems=1
 }
 
+# Gives up on the package the loop is on: a row for the summary, an error for
+# the run, and the next package carries on.
+give_up() {
+  rows+=("| \`$name\` | $change | $1 | ${pr:+#$pr} |")
+  problem "$name: $1"
+}
+
 while IFS= read -r entry; do
   name=$(jq -r .name <<<"$entry")
   title=$(jq -r .title <<<"$entry")
@@ -109,34 +116,50 @@ while IFS= read -r entry; do
   auto=$(jq -r .auto_merge <<<"$entry")
   branch=auto/$name
 
-  git switch -q -C "$branch" "origin/$base"
-  if ! git apply --3way "$updates/patches/$name.patch"; then
-    rows+=("| \`$name\` | $change | patch no longer applies to $base | ${pr:+#$pr} |")
-    problem "$name: patch no longer applies to $base"
+  # -f and clean drop whatever a package that gave up left behind.
+  if ! git switch -q -f -C "$branch" "origin/$base" || ! git clean -qfd -- pkgbuilds; then
+    give_up "could not start $branch from $base"
     continue
   fi
-  git add -- "pkgbuilds/$name"
-  git commit -q -m "$title"
-  body=$(pr_body "$entry" "$outcome" "$auto")
+  if ! git apply --3way "$updates/patches/$name.patch"; then
+    give_up "patch no longer applies to $base"
+    continue
+  fi
+  if ! git add -- "pkgbuilds/$name" || ! git commit -q -m "$title"; then
+    give_up "could not commit the update"
+    continue
+  fi
+  if ! body=$(pr_body "$entry" "$outcome" "$auto"); then
+    give_up "could not write the PR body"
+    continue
+  fi
 
   # Reviews start on the push, so an open PR gets its new title and body first:
   # a review of the new commit must never read the old version in the title.
-  # A new PR is created after the push, with both in place from the start.
-  if [[ -n $pr ]] && ! gh pr edit "$pr" --title "$title" --body "$body" >/dev/null; then
-    rows+=("| \`$name\` | $change | could not retitle the PR, so the new commit was not pushed | #$pr |")
-    problem "$name: could not update the title and body of #$pr"
-    continue
+  # If the push then fails, the old ones go back. A new PR is created after the
+  # push, with both in place from the start.
+  if [[ -n $pr ]]; then
+    if ! previous=$(gh pr view "$pr" --json title,body); then
+      give_up "could not read #$pr, so the new commit was not pushed"
+      continue
+    fi
+    if ! gh pr edit "$pr" --title "$title" --body "$body" >/dev/null; then
+      give_up "could not retitle #$pr, so the new commit was not pushed"
+      continue
+    fi
   fi
   if ! git push -q -f origin "$branch"; then
-    rows+=("| \`$name\` | $change | push failed | ${pr:+#$pr} |")
-    problem "$name: could not push $branch${pr:+, so #$pr is titled ahead of its commit until the next run}"
+    give_up "push failed"
+    if [[ -n $pr ]] && ! gh pr edit "$pr" --title "$(jq -r .title <<<"$previous")" \
+      --body "$(jq -r .body <<<"$previous")" >/dev/null; then
+      problem "$name: could not put back the title and body of #$pr, which now describe an unpushed commit"
+    fi
     continue
   fi
   set_build_status "$(git rev-parse HEAD)" "$outcome" || problem "$name: could not set the build status"
   if [[ -z $pr ]]; then
     if ! url=$(gh pr create --base "$base" --head "$branch" --title "$title" --body "$body"); then
-      rows+=("| \`$name\` | $change | pushed, but no PR could be opened | |")
-      problem "$name: pushed $branch but could not open a PR"
+      give_up "pushed, but no PR could be opened"
       continue
     fi
     pr=${url##*/}
@@ -164,13 +187,16 @@ closed=()
 while IFS= read -r name; do
   pr=$(pr_for "$name")
   [[ -n $pr ]] || continue
-  gh pr close "$pr" --delete-branch \
-    --comment "Closing: \`$name\` on $base is already at the newest upstream release ([run]($run_url))." >/dev/null
-  closed+=("#$pr ($name)")
+  if gh pr close "$pr" --delete-branch \
+    --comment "Closing: \`$name\` on $base is already at the newest upstream release ([run]($run_url))." >/dev/null; then
+    closed+=("#$pr ($name)")
+  else
+    problem "$name: could not close #$pr, though $base is current"
+  fi
 done < <(jq -r '.[] | select(.status == "current") | .name' "$report")
 
-if ((merged)); then
-  gh workflow run build-pkgs.yml --ref "$base"
+if ((merged)) && ! gh workflow run build-pkgs.yml --ref "$base"; then
+  problem "merged $merged, but could not start build-pkgs.yml on $base; start it by hand"
 fi
 
 failed=$(jq -r '.[] | select(.status == "failed") | "### `\(.name)` (\(.method))\n\n```\n\(.error)\n```\n"' "$report")
