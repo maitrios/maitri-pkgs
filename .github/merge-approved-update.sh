@@ -4,6 +4,11 @@
 # green, then start build-pkgs.yml, since a merge made with GITHUB_TOKEN does
 # not trigger it.
 #
+# A k7-review check that ends action_required ("needs a human") counts as
+# green when the reviewer's approval of the head came after it finished: that
+# approval is the human it asked for. Only check runs the k7-review app itself
+# created qualify, and a k7-review failure still blocks.
+#
 #   merge-approved-update.sh <pr>
 #
 # REVIEWER is the one login whose approval counts (default beyera). SELF names
@@ -19,6 +24,7 @@ dry=${DRY_RUN:-}
 repo=${GITHUB_REPOSITORY:?}
 base=main
 build_context="update-packages / build"
+review_app=k7-review
 
 skip() {
   echo "::notice::#$pr: not merging, $1"
@@ -51,8 +57,8 @@ head=$(jq -r .headRefOid <<<"$info")
 verdict=$(gh api --paginate "repos/$repo/pulls/$pr/reviews" |
   jq -rs --arg who "$reviewer" '
     [.[][] | select(.user.login == $who and (.state == "APPROVED" or .state == "CHANGES_REQUESTED"))]
-    | last // {} | "\(.state // "none") \(.commit_id // "")"')
-read -r state approved_sha <<<"$verdict"
+    | last // {} | "\(.state // "none") \(.commit_id // "-") \(.submitted_at // "-")"')
+read -r state approved_sha approved_at <<<"$verdict"
 [[ $state == APPROVED ]] || skip "$reviewer has not approved it (latest verdict: $state)"
 [[ $approved_sha == "$head" ]] || block "$reviewer approved ${approved_sha:0:7}, but the branch has moved on to ${head:0:7}"
 [[ $(jq -r .isDraft <<<"$info") == false ]] || block "it is a draft"
@@ -65,8 +71,10 @@ for _ in $(seq 1 20); do
     [.statusCheckRollup[]
      | select(.__typename != "CheckRun" or .workflowName != $self)
      | if .__typename == "CheckRun"
-       then {name, done: (.status == "COMPLETED"), ok: (.conclusion | IN("SUCCESS", "NEUTRAL", "SKIPPED"))}
-       else {name: .context, done: (.state != "PENDING" and .state != "EXPECTED"), ok: (.state == "SUCCESS")}
+       then {name, done: (.status == "COMPLETED"), ok: (.conclusion | IN("SUCCESS", "NEUTRAL", "SKIPPED")),
+             human: (.conclusion == "ACTION_REQUIRED")}
+       else {name: .context, done: (.state != "PENDING" and .state != "EXPECTED"), ok: (.state == "SUCCESS"),
+             human: false}
        end]' <<<"$info")
   pending=$(jq -r 'map(select(.done | not) | .name) | join(", ")' <<<"$checks")
   if [[ $mergeable != UNKNOWN && -z $pending ]]; then
@@ -80,8 +88,29 @@ done
 
 [[ $mergeable == MERGEABLE ]] || block "GitHub reports it as $mergeable"
 [[ -z $pending ]] || block "these checks are still running: $pending"
-failing=$(jq -r 'map(select(.ok | not) | .name) | join(", ")' <<<"$checks")
+
+# k7-review checks asking for a human, keyed by name. The rollup doesn't say
+# which app made a check run, so this asks the checks API, and a name only
+# qualifies when every check run under it on the head is $review_app's and
+# action_required: another app's run reusing the name never inherits it.
+human=$(gh api --paginate "repos/$repo/commits/$head/check-runs?per_page=100" |
+  jq -cs --arg app "$review_app" '
+    [.[].check_runs[]] | group_by(.name)
+    | map(select(
+        (.[0].name == $app or (.[0].name | startswith($app + "/")))
+        and all(.app.slug == $app and .conclusion == "action_required")))
+    | map({key: .[0].name, value: (map(.completed_at) | max)}) | from_entries')
+late=$(jq -r --argjson human "$human" --arg at "$approved_at" '
+  map(select(.human and $human[.name] != null and $human[.name] > $at) | .name) | join(", ")' <<<"$checks")
+[[ -z $late ]] ||
+  block "$late asked for a human after $reviewer approved, so read what it found and approve again"
+failing=$(jq -r --argjson human "$human" '
+  map(select((.ok or (.human and $human[.name] != null)) | not) | .name) | join(", ")' <<<"$checks")
 [[ -z $failing ]] || block "these checks did not pass: $failing"
+waived=$(jq -r --argjson human "$human" 'map(select(.human and $human[.name] != null) | .name) | join(", ")' <<<"$checks")
+if [[ -n $waived ]]; then
+  echo "#$pr: $waived asked for a human, and $reviewer's approval after it finished is that"
+fi
 
 # PRs opened before propose-updates.sh started setting the build status only
 # record the outcome in their body, so fall back to that for them.
