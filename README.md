@@ -70,6 +70,11 @@ Run workflow** with an optional `packages` list:
      templates such as `_tag = "v{pkgver}"` follow it, and `updpkgsums` refreshes the checksums. A
      bump that changes no source URL fails instead of rebuilding the old release.
 
+   A pkgver built from other variables, like limine-mkinitcpio-hook's
+   `pkgver="${_pkgver}${_extver}"`, keeps its expression: the one non-empty variable in it takes the
+   new version instead. Anything else (a command substitution, two non-empty variables, a variable that
+   is itself derived) fails.
+
    `manual = "reason"` opts a recipe out. Recipes with a `pkgver()` function are left alone.
 
    `rebuild_on = ["qt6-base", ...]` is for packages that break when an Arch dependency moves
@@ -89,6 +94,7 @@ Run workflow** with an optional `packages` list:
    reasons in its summary.
 
 `scripts/update-packages --dry-run [NAME...]` shows what a run would change, without keeping it.
+`scripts/test-update-packages` tests the PKGBUILD rewriting and needs only bash.
 
 ## Releasing maitri
 
