@@ -1,0 +1,13 @@
+auto_merge = true
+
+[apt]
+repo = "https://repository.spotify.com"
+suite = "testing"
+component = "non-free"
+package = "spotify-client"
+key = "spotify.asc"
+filename = "spotify-client_{pkgver}.{_commit}_amd64.deb"
+
+[apt.patterns]
+pkgver = '[0-9]+(?:\.[0-9]+)+'
+_commit = 'g[0-9a-f]+'
