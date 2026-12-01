@@ -5,8 +5,9 @@ _passwordless_package_transition() (
   local action=$1 lock_fd directory rule
   # No guard for release pins before v0.8.0: they ship no grant helper or hook,
   # but they do ship the tmpfiles rule this requires. The marker is set and
-  # cleared inside one scriptlet run and the sweep only removes stale grants,
-  # so on those pins this changes nothing a user can see.
+  # cleared inside one scriptlet run, so it is never visible afterwards. The
+  # sweep does revoke a live v0.7.5 timed grant (its rule has no NOTAFTER), so
+  # a timed grant ends when settings upgrades.
   # Scriptlets run under ordinary Bash with pacman's environment. The sweep
   # below relies on pathname expansion, so it must not inherit glob state.
   unset GLOBIGNORE
@@ -68,7 +69,6 @@ pre_upgrade() {
 }
 
 _etc_overrides_apply() {
-  local status=0
   echo "Applying maitri etc-overrides..."
 
   # The hardened CUPS authorization applies on every platform. It waits for the
