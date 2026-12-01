@@ -6,10 +6,10 @@
 # Contributor: Eothred <yngve.levinsen@gmail.com>
 
 pkgname=spotify
-pkgver='1.3.8.620'
+pkgver=1.3.8.620
 epoch=1
 _commit=g39b276d5d7ac
-pkgrel=1
+pkgrel=2
 pkgdesc='A proprietary music streaming service'
 arch=('x86_64')
 license=('custom')
