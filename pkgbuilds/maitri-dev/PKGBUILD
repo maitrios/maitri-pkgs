@@ -108,9 +108,21 @@ prepare() {
 package() {
   cd "$srcdir/maitri"
 
+  # Sources with the grant revocation hook move the temporary passwordless sudo
+  # command and its library to maitri-settings. Conditional until no pinned
+  # source predates them (v0.8.0); drop the guard after the 0.8.0 bump.
+  local settings_owns_sudo_grants=0
+  if [[ -f default/libalpm/hooks/05-maitri-passwordless-revoke.hook ]]; then
+    settings_owns_sudo_grants=1
+    # maitri-update cannot start without the library settings now ships. Set
+    # here, not above: makepkg checks only the top-level depends before building,
+    # against a repository that may not publish that settings yet.
+    depends+=('maitri-security-functions')
+  fi
+
   # Runtime binaries — ship everything in bin/ except the debug helpers
   # that ship from maitri-settings (needed before maitri is installed,
-  # e.g. on the ISO live env).
+  # e.g. on the ISO live env), and the sudo grant helpers settings owns.
   install -d "$pkgdir/usr/bin" "$pkgdir/usr/share/maitri/bin"
   for bin in bin/*; do
     [[ -f $bin ]] || continue
@@ -119,6 +131,11 @@ package() {
     case "$base" in
       maitri-debug|maitri-debug-idle)
         continue
+        ;;
+      maitri-sudo-passwordless|maitri-security-functions)
+        if (( settings_owns_sudo_grants )); then
+          continue
+        fi
         ;;
     esac
     install -Dm755 "$bin" "$pkgdir/usr/bin/$base"
@@ -134,11 +151,6 @@ package() {
   install -Dm644 default/libalpm/hooks/00-maitri-update-guard.hook "$pkgdir/usr/share/libalpm/hooks/00-maitri-update-guard.hook"
   install -Dm644 default/libalpm/hooks/10-maitri-hyprland-reload-pause.hook "$pkgdir/usr/share/libalpm/hooks/10-maitri-hyprland-reload-pause.hook"
   install -Dm644 default/libalpm/hooks/90-maitri-hyprland-reload-resume.hook "$pkgdir/usr/share/libalpm/hooks/90-maitri-hyprland-reload-resume.hook"
-  # Revokes temporary passwordless sudo before maitri-settings changes; absent
-  # from release pins before v0.8.0. Its Exec target ships in this package.
-  if [[ -f default/libalpm/hooks/05-maitri-passwordless-revoke.hook ]]; then
-    install -Dm644 default/libalpm/hooks/05-maitri-passwordless-revoke.hook "$pkgdir/usr/share/libalpm/hooks/05-maitri-passwordless-revoke.hook"
-  fi
 
   # Lives in maitri-pkgs: a plain pacman -Syu that upgrades bat skips maitri
   # update's bat cache rebuild, and bat fails until its cache is rebuilt.
