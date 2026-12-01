@@ -46,6 +46,7 @@ makedepends=(
 
 # backup=() is pacman's hook for protecting user edits to package-owned files
 # on upgrade. Only the paths the package actually installs into /etc qualify.
+# Entries for files a pinned release lacks are harmless; pacman ignores them.
 # The etc-overrides set (faillock.conf, nsswitch.conf, cups-browsed.conf,
 # cups-files.conf, plymouthd.conf, /etc/skel/.bashrc) ships at
 # /usr/share/maitri/etc-overrides/
@@ -57,16 +58,24 @@ backup=(
   'etc/gnupg/dirmngr.conf'
   'etc/limine-entry-tool.d/maitri-defaults.conf'
   'etc/limine-entry-tool.d/maitri-uki.conf'
+  'etc/mise/conf.d/maitri-agent-accounts.toml'
+  'etc/mise/conf.d/maitri-tools.toml'
   'etc/mise/conf.d/maitri.toml'
+  'etc/mkinitcpio.conf.d/00-maitri-hooks.conf'
+  'etc/mkinitcpio.conf.d/i2c_hid_of_module.conf'
   'etc/mkinitcpio.conf.d/maitri_hooks.conf'
   'etc/mkinitcpio.conf.d/thunderbolt_module.conf'
   'etc/modprobe.d/maitri-usb-autosuspend.conf'
+  'etc/mpv/mpv.conf'
   'etc/NetworkManager/conf.d/maitri-wifi-powersave.conf'
   'etc/sddm.conf.d/10-theme.conf'
   'etc/sddm.conf.d/10-wayland.conf'
   'etc/sudoers.d/maitri-dns'
+  'etc/sudoers.d/maitri-locale-generate'
   'etc/sudoers.d/maitri-passwd-tries'
+  'etc/sudoers.d/maitri-sudo-timeout'
   'etc/sudoers.d/maitri-tzupdate'
+  'etc/sysctl.d/90-maitri-arp.conf'
   'etc/sysctl.d/90-maitri-file-watchers.conf'
   'etc/sysctl.d/99-maitri-sysctl.conf'
   'etc/systemd/logind.conf.d/10-ignore-power-button.conf'
@@ -76,14 +85,21 @@ backup=(
   'etc/systemd/resolved.conf.d/20-docker-dns.conf'
   'etc/systemd/system.conf.d/10-faster-shutdown.conf'
   'etc/systemd/system.conf.d/20-maitri-nofile.conf'
+  'etc/systemd/system.conf.d/20-mount-events.conf'
   'etc/systemd/system/cups-browsed.service.d/10-maitri.conf'
   'etc/systemd/system/docker.service.d/no-block-boot.conf'
   'etc/systemd/system/plocate-updatedb.service.d/ac-only.conf'
+  'etc/systemd/system/proc-sys-fs-binfmt_misc.mount.d/10-maitri-conditions.conf'
+  'etc/systemd/system/systemd-binfmt.service.d/10-eager-mount.conf'
   'etc/systemd/system/user@.service.d/10-faster-shutdown.conf'
   'etc/systemd/user.conf.d/20-maitri-nofile.conf'
+  'etc/systemd/user/wayland-wm@hyprland.desktop.service.d/10-keep-shell.conf'
   'etc/sysusers.d/maitri-cups-browsed.conf'
   'etc/tmpfiles.d/maitri-nopasswd-sudo.conf'
   'etc/tmpfiles.d/maitri-zswap.conf'
+  'etc/udev/rules.d/60-maitri-io-scheduler.rules'
+  'etc/xkb/rules/evdev'
+  'etc/xkb/symbols/maitri'
 )
 
 optdepends=(
@@ -160,6 +176,11 @@ package() {
   install -Dm644 default/systemd/user/maitri-tailscale-receive.service "$pkgdir/usr/lib/systemd/user/maitri-tailscale-receive.service"
   install -Dm644 default/systemd/user/maitri-fcitx5.service "$pkgdir/usr/lib/systemd/user/maitri-fcitx5.service"
   install -Dm644 default/systemd/user/maitri-crash-watch.service "$pkgdir/usr/lib/systemd/user/maitri-crash-watch.service"
+  # Release pins before v0.8.0 have no camera-access drop-in; keep these guarded so
+  # the pinned stable build still works, and edge picks the file up from main.
+  if [[ -f default/systemd/user/wireplumber.service.d/10-maitri-camera-access.conf ]]; then
+    install -Dm644 default/systemd/user/wireplumber.service.d/10-maitri-camera-access.conf "$pkgdir/usr/lib/systemd/user/wireplumber.service.d/10-maitri-camera-access.conf"
+  fi
   # Marks app.slice (and only app.slice) as a systemd-oomd kill candidate, so
   # memory pressure costs one app scope instead of the compositor session.
   # Thresholds live in etc/systemd/oomd.conf.d/10-maitri.conf.
@@ -168,6 +189,20 @@ package() {
   # Older release pins still configure locate through install/config/locate.sh.
   if [[ -f default/systemd/system/plocate-updatedb.service.d/10-maitri.conf ]]; then
     install -Dm644 default/systemd/system/plocate-updatedb.service.d/10-maitri.conf "$pkgdir/usr/lib/systemd/system/plocate-updatedb.service.d/10-maitri.conf"
+  fi
+
+  # systemd 262's NvPCR setup fails without a signed PCR policy in the UKI.
+  # Spelled out per unit because maitri's config-test greps this file for each
+  # source and destination path. Conditional until the pinned source carries
+  # the drop-ins (v0.8.0); drop the guards after the 0.8.0 bump.
+  if [[ -f default/systemd/system/systemd-tpm2-setup-early.service.d/10-maitri-nvpcr.conf ]]; then
+    install -Dm644 default/systemd/system/systemd-tpm2-setup-early.service.d/10-maitri-nvpcr.conf "$pkgdir/usr/lib/systemd/system/systemd-tpm2-setup-early.service.d/10-maitri-nvpcr.conf"
+  fi
+  if [[ -f default/systemd/system/systemd-pcrproduct.service.d/10-maitri-nvpcr.conf ]]; then
+    install -Dm644 default/systemd/system/systemd-pcrproduct.service.d/10-maitri-nvpcr.conf "$pkgdir/usr/lib/systemd/system/systemd-pcrproduct.service.d/10-maitri-nvpcr.conf"
+  fi
+  if [[ -f default/systemd/system/systemd-pcrlogin@.service.d/10-maitri-nvpcr.conf ]]; then
+    install -Dm644 default/systemd/system/systemd-pcrlogin@.service.d/10-maitri-nvpcr.conf "$pkgdir/usr/lib/systemd/system/systemd-pcrlogin@.service.d/10-maitri-nvpcr.conf"
   fi
 
   # Same for applications/** — used by maitri-refresh-applications,
@@ -182,6 +217,10 @@ package() {
   # stage separately below).
   install -d "$pkgdir/etc"
   cp -a etc/. "$pkgdir/etc/"
+  # cp -a keeps the build checkout's modes. A group-writable tmpfiles rule or
+  # directory makes maitri-sudo-passwordless refuse timed grants (it requires
+  # root-owned, non-writable paths), so strip group/other write.
+  find "$pkgdir/etc" \( -type f -o -type d \) -perm /022 -exec chmod go-w {} +
   # sudoers.d files must be mode 0440 or sudo will refuse them, and the
   # directory must be 0750 to match the Arch sudo package's filesystem
   # convention (otherwise pacman warns about dir-mode drift on every install).
@@ -314,6 +353,23 @@ EOF
   if [[ -f default/systemd/system-sleep/wwan-wake ]]; then
     install -Dm755 default/systemd/system-sleep/wwan-wake \
       "$pkgdir/usr/lib/systemd/system-sleep/wwan-wake"
+  fi
+
+  # Temporary passwordless sudo: the grant command, its library, the boot
+  # cleanup rule (etc/tmpfiles.d, copied with etc/ above) and the hook that
+  # revokes grants before this package changes all live here, so the hook never
+  # outlives its Exec target and removing the runtime alone keeps expiry
+  # working. Conditional until no pinned source predates the hook (v0.8.0);
+  # maitri keeps the command until then. Drop the guard after the 0.8.0 bump.
+  if [[ -f default/libalpm/hooks/05-maitri-passwordless-revoke.hook ]]; then
+    provides+=('maitri-security-functions')
+    for helper in maitri-sudo-passwordless maitri-security-functions; do
+      install -Dm755 "bin/$helper" "$pkgdir/usr/bin/$helper"
+      install -d "$pkgdir/usr/share/maitri/bin"
+      ln -s "/usr/bin/$helper" "$pkgdir/usr/share/maitri/bin/$helper"
+    done
+    install -Dm644 default/libalpm/hooks/05-maitri-passwordless-revoke.hook \
+      "$pkgdir/usr/share/libalpm/hooks/05-maitri-passwordless-revoke.hook"
   fi
 
   # Branding assets (logos, icons).
