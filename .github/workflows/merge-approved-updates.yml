@@ -2,8 +2,10 @@ name: Merge approved updates
 
 # Squash-merges an auto/<name> PR from update-packages.yml as soon as beyera
 # approves it, provided it is still mergeable and green, then starts
-# build-pkgs.yml (see .github/merge-approved-update.sh). Nobody else's
-# approval merges anything. Nothing from the PR is checked out or run.
+# build-pkgs.yml (see .github/merge-approved-update.sh). His approval also
+# answers a k7-review check that ended action_required, if it came after that
+# check. Nobody else's approval merges anything. Nothing from the PR is
+# checked out or run.
 
 on:
   pull_request_review:
