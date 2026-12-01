@@ -194,9 +194,12 @@ strip_release = true
 source = "aur"
 strip_release = true
 
+# Not in the AUR; upstream tags vX.Y.Z.
 [omazed]
-source = "aur"
-strip_release = true
+source = "github"
+github = "aps6/omazed"
+use_max_tag = true
+prefix = "v"
 
 [symfony-cli]
 source = "aur"
