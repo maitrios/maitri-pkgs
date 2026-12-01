@@ -233,9 +233,13 @@ strip_release = true
 source = "aur"
 strip_release = true
 
+# The vendor's "latest" link redirects to installers.lmstudio.ai/linux/x64/<version>-<build>/...
+# The recipe follows it through pkgbuilds/lmstudio-bin/update-pkgver.sh, which also pins the build.
 [lmstudio-bin]
-source = "aur"
-strip_release = true
+source = "httpheader"
+url = "https://lmstudio.ai/download/latest/linux/x64"
+header = "Location"
+regex = 'LM-Studio-(\d+\.\d+\.\d+)-\d+-x64'
 
 [crush-bin]
 source = "aur"
