@@ -200,6 +200,7 @@ source = "github"
 github = "aps6/omazed"
 use_max_tag = true
 prefix = "v"
+include_regex = "^v?[0-9]+\\.[0-9]+\\.[0-9]+$"
 
 [symfony-cli]
 source = "aur"
