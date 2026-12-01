@@ -3,11 +3,10 @@
 # cleanup prerequisite disappears. A completed installation clears it again.
 _passwordless_package_transition() (
   local action=$1 lock_fd directory rule
-  # No guard for release pins before v0.8.0: they ship no grant helper or hook,
-  # but they do ship the tmpfiles rule this requires. The marker is set and
-  # cleared inside one scriptlet run, so it is never visible afterwards. The
-  # sweep does revoke a live v0.7.5 timed grant (its rule has no NOTAFTER), so
-  # a timed grant ends when settings upgrades.
+  # The marker is set and cleared inside one scriptlet run, so it is never
+  # visible afterwards. The sweep also revokes a timed grant left by a v0.7.x
+  # helper (its rule has no NOTAFTER), so such a grant ends when settings
+  # upgrades.
   # Scriptlets run under ordinary Bash with pacman's environment. The sweep
   # below relies on pathname expansion, so it must not inherit glob state.
   unset GLOBIGNORE

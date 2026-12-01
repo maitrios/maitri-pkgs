@@ -46,7 +46,6 @@ makedepends=(
 
 # backup=() is pacman's hook for protecting user edits to package-owned files
 # on upgrade. Only the paths the package actually installs into /etc qualify.
-# Entries for files a pinned release lacks are harmless; pacman ignores them.
 # The etc-overrides set (faillock.conf, nsswitch.conf, cups-browsed.conf,
 # cups-files.conf, plymouthd.conf, /etc/skel/.bashrc) ships at
 # /usr/share/maitri/etc-overrides/
