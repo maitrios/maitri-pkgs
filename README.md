@@ -85,7 +85,8 @@ Run workflow** with an optional `packages` list:
    are assigned to beyera with a review request, and `merge-approved-updates.yml` squash-merges
    one and starts `build-pkgs.yml` as soon as he approves it, if it's still mergeable and green.
    A `k7-review` check that ends "action required" (needs a human) counts as green when his
-   approval of the head came after it; a k7-review failure still blocks.
+   approval of the head came after it; a k7-review failure still blocks. A PR that changes anything
+   outside `pkgbuilds/<name>/` is never merged this way.
    Each PR's head carries an `update-packages / build` status with the verify result. PRs whose
    package is current again are closed. A run that couldn't update something ends red, with the
    reasons in its summary.
