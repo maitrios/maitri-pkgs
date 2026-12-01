@@ -46,6 +46,8 @@ PLACEHOLDER = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 CHECKSUMS = re.compile(r"^[ \t]*(?:ck|md5|sha1|sha224|sha256|sha384|sha512|b2)sums(?:_[^=]+)?\+?=\(")
 COMMENT = re.compile(r"(?<!\S)#")
 PACKAGE_NAME = re.compile(r"[a-z0-9@_+][a-z0-9@._+-]*")
+# A pkgver built from other variables: literal text and $name or ${name}.
+PKGVER_PIECE = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}|\$([A-Za-z_][A-Za-z0-9_]*)|([A-Za-z0-9._+]+)")
 # Only what the build container installs from. A Qt release sitting in
 # testing isn't what the package will link against.
 OFFICIAL_REPOS = {"core", "extra", "multilib"}
@@ -173,6 +175,49 @@ def strip_checksum_comments(text: str) -> str:
                 inside = False
         lines.append(line)
     return "".join(lines)
+
+
+def assign_pkgver(recipe: Path, text: str, value: str) -> str:
+    """Set pkgver to value. A recipe that derives pkgver from other variables,
+    like pkgver="${_pkgver}${_extver}", keeps the expression and gets the one
+    variable that carries the version moved instead. Its values are read from
+    the PKGBUILD on disk, so call this before changing anything pkgver uses."""
+    lines = re.findall(r"^pkgver=(.*)$", text, re.M)
+    if len(lines) != 1:
+        raise UpdateError("PKGBUILD must assign pkgver exactly once, at the top level")
+    expression = lines[0].strip()
+    if "$" not in expression:
+        return assign(text, "pkgver", value)
+    if len(expression) >= 2 and expression[0] == expression[-1] and expression[0] in "\"'":
+        expression = expression[1:-1]
+    pieces: list[tuple[str, str]] = []
+    position = 0
+    for match in PKGVER_PIECE.finditer(expression):
+        if match.start() != position:
+            break
+        name = match.group(1) or match.group(2)
+        pieces.append(("var", name) if name else ("text", match.group(3)))
+        position = match.end()
+    if position != len(expression) or not pieces:
+        raise UpdateError(f"cannot follow pkgver={lines[0].strip()}; set it to a literal version or to variables")
+    names = [piece for kind, piece in pieces if kind == "var"]
+    current = {name: "".join(values) for name, values in read_vars(recipe, names).items()}
+    carriers = sorted({name for name in names if current[name]})
+    if len(carriers) != 1 or names.count(carriers[0]) != 1:
+        raise UpdateError(
+            f"pkgver={lines[0].strip()} needs exactly one non-empty variable to carry the version, "
+            f"found {', '.join(carriers) or 'none'}"
+        )
+    carrier = carriers[0]
+    at = pieces.index(("var", carrier))
+
+    def resolve(part: list[tuple[str, str]]) -> str:
+        return "".join(current[piece] if kind == "var" else piece for kind, piece in part)
+
+    prefix, suffix = resolve(pieces[:at]), resolve(pieces[at + 1:])
+    if not (value.startswith(prefix) and value.endswith(suffix) and len(value) > len(prefix) + len(suffix)):
+        raise UpdateError(f"{value} does not fit pkgver={lines[0].strip()} around {prefix!r} and {suffix!r}")
+    return assign(text, carrier, value[len(prefix):len(value) - len(suffix)])
 
 
 def assign_array(text: str, name: str, values: list[str]) -> str:
@@ -424,14 +469,17 @@ def update_apt(recipe: Recipe, context: Context) -> list[str]:
     if vercmp(captured["pkgver"], old_pkgver) < 0:
         raise UpdateError(f"the index offers {captured['pkgver']}, older than the recipe's {old_pkgver}")
 
-    text = recipe.pkgbuild.read_text()
+    text = assign_pkgver(recipe.path, recipe.pkgbuild.read_text(), captured["pkgver"])
     for name, value in captured.items():
-        text = assign(text, name, value)
+        if name != "pkgver":
+            text = assign(text, name, value)
     for carch in arches:
         text = assign_array(text, f"sha256sums_{carch}", [picks[carch][1]])
     if captured["pkgver"] != old_pkgver:
         text = assign(text, "pkgrel", "1")
     recipe.pkgbuild.write_text(text)
+    if version_of(recipe.path)[1] != captured["pkgver"]:
+        raise UpdateError(f"pkgver does not come out as {captured['pkgver']} after the rewrite")
 
     for carch in arches:
         source = read_vars(recipe.path, [f"source_{carch}"], carch)[f"source_{carch}"][0]
@@ -483,8 +531,7 @@ def update_nvchecker(recipe: Recipe, context: Context) -> list[str]:
     source_names = ["source"] + [f"source_{carch}" for carch in arches if IDENTIFIER.fullmatch(f"source_{carch}")]
     before = read_vars(recipe.path, source_names)
 
-    text = recipe.pkgbuild.read_text()
-    text = assign(text, "pkgver", new)
+    text = assign_pkgver(recipe.path, recipe.pkgbuild.read_text(), new)
     text = assign(text, "pkgrel", "1")
     for name, template in recipe.meta.get("vars", {}).items():
         if not name.startswith("_"):
@@ -495,6 +542,8 @@ def update_nvchecker(recipe: Recipe, context: Context) -> list[str]:
             raise UpdateError(f"[vars] {name} = {template!r}: {error}") from None
         text = assign(text, name, value)
     recipe.pkgbuild.write_text(text)
+    if version_of(recipe.path)[1] != new:
+        raise UpdateError(f"pkgver does not come out as {new} after the rewrite")
 
     if read_vars(recipe.path, source_names) == before:
         raise UpdateError(
