@@ -37,6 +37,7 @@ makedepends=(
 
 # backup=() is pacman's hook for protecting user edits to package-owned files
 # on upgrade. Only the paths the package actually installs into /etc qualify.
+# Entries for files a pinned release lacks are harmless; pacman ignores them.
 # The etc-overrides set (faillock.conf, nsswitch.conf, cups-browsed.conf,
 # cups-files.conf, plymouthd.conf, /etc/skel/.bashrc) ships at
 # /usr/share/maitri/etc-overrides/
@@ -48,16 +49,24 @@ backup=(
   'etc/gnupg/dirmngr.conf'
   'etc/limine-entry-tool.d/maitri-defaults.conf'
   'etc/limine-entry-tool.d/maitri-uki.conf'
+  'etc/mise/conf.d/maitri-agent-accounts.toml'
+  'etc/mise/conf.d/maitri-tools.toml'
   'etc/mise/conf.d/maitri.toml'
+  'etc/mkinitcpio.conf.d/00-maitri-hooks.conf'
+  'etc/mkinitcpio.conf.d/i2c_hid_of_module.conf'
   'etc/mkinitcpio.conf.d/maitri_hooks.conf'
   'etc/mkinitcpio.conf.d/thunderbolt_module.conf'
   'etc/modprobe.d/maitri-usb-autosuspend.conf'
+  'etc/mpv/mpv.conf'
   'etc/NetworkManager/conf.d/maitri-wifi-powersave.conf'
   'etc/sddm.conf.d/10-theme.conf'
   'etc/sddm.conf.d/10-wayland.conf'
   'etc/sudoers.d/maitri-dns'
+  'etc/sudoers.d/maitri-locale-generate'
   'etc/sudoers.d/maitri-passwd-tries'
+  'etc/sudoers.d/maitri-sudo-timeout'
   'etc/sudoers.d/maitri-tzupdate'
+  'etc/sysctl.d/90-maitri-arp.conf'
   'etc/sysctl.d/90-maitri-file-watchers.conf'
   'etc/sysctl.d/99-maitri-sysctl.conf'
   'etc/systemd/logind.conf.d/10-ignore-power-button.conf'
@@ -67,14 +76,19 @@ backup=(
   'etc/systemd/resolved.conf.d/20-docker-dns.conf'
   'etc/systemd/system.conf.d/10-faster-shutdown.conf'
   'etc/systemd/system.conf.d/20-maitri-nofile.conf'
+  'etc/systemd/system.conf.d/20-mount-events.conf'
   'etc/systemd/system/cups-browsed.service.d/10-maitri.conf'
   'etc/systemd/system/docker.service.d/no-block-boot.conf'
   'etc/systemd/system/plocate-updatedb.service.d/ac-only.conf'
+  'etc/systemd/system/proc-sys-fs-binfmt_misc.mount.d/10-maitri-conditions.conf'
+  'etc/systemd/system/systemd-binfmt.service.d/10-eager-mount.conf'
   'etc/systemd/system/user@.service.d/10-faster-shutdown.conf'
   'etc/systemd/user.conf.d/20-maitri-nofile.conf'
+  'etc/systemd/user/wayland-wm@hyprland.desktop.service.d/10-keep-shell.conf'
   'etc/sysusers.d/maitri-cups-browsed.conf'
   'etc/tmpfiles.d/maitri-nopasswd-sudo.conf'
   'etc/tmpfiles.d/maitri-zswap.conf'
+  'etc/udev/rules.d/60-maitri-io-scheduler.rules'
 )
 
 optdepends=(
@@ -170,6 +184,11 @@ package() {
   install -Dm644 default/systemd/user/maitri-tailscale-receive.service "$pkgdir/usr/lib/systemd/user/maitri-tailscale-receive.service"
   install -Dm644 default/systemd/user/maitri-fcitx5.service "$pkgdir/usr/lib/systemd/user/maitri-fcitx5.service"
   install -Dm644 default/systemd/user/maitri-crash-watch.service "$pkgdir/usr/lib/systemd/user/maitri-crash-watch.service"
+  # Release pins before v0.8.0 have no camera-access drop-in; keep these guarded so
+  # the pinned stable build still works, and edge picks the file up from main.
+  if [[ -f default/systemd/user/wireplumber.service.d/10-maitri-camera-access.conf ]]; then
+    install -Dm644 default/systemd/user/wireplumber.service.d/10-maitri-camera-access.conf "$pkgdir/usr/lib/systemd/user/wireplumber.service.d/10-maitri-camera-access.conf"
+  fi
   # Marks app.slice (and only app.slice) as a systemd-oomd kill candidate, so
   # memory pressure costs one app scope instead of the compositor session.
   # Thresholds live in etc/systemd/oomd.conf.d/10-maitri.conf.

@@ -134,6 +134,11 @@ package() {
   install -Dm644 default/libalpm/hooks/00-maitri-update-guard.hook "$pkgdir/usr/share/libalpm/hooks/00-maitri-update-guard.hook"
   install -Dm644 default/libalpm/hooks/10-maitri-hyprland-reload-pause.hook "$pkgdir/usr/share/libalpm/hooks/10-maitri-hyprland-reload-pause.hook"
   install -Dm644 default/libalpm/hooks/90-maitri-hyprland-reload-resume.hook "$pkgdir/usr/share/libalpm/hooks/90-maitri-hyprland-reload-resume.hook"
+  # Revokes temporary passwordless sudo before maitri-settings changes; absent
+  # from release pins before v0.8.0. Its Exec target ships in this package.
+  if [[ -f default/libalpm/hooks/05-maitri-passwordless-revoke.hook ]]; then
+    install -Dm644 default/libalpm/hooks/05-maitri-passwordless-revoke.hook "$pkgdir/usr/share/libalpm/hooks/05-maitri-passwordless-revoke.hook"
+  fi
 
   # Lives in maitri-pkgs: a plain pacman -Syu that upgrades bat skips maitri
   # update's bat cache rebuild, and bat fails until its cache is rebuilt.
