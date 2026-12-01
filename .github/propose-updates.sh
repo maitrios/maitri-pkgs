@@ -117,14 +117,28 @@ while IFS= read -r entry; do
   fi
   git add -- "pkgbuilds/$name"
   git commit -q -m "$title"
-  git push -q -f origin "$branch"
-  set_build_status "$(git rev-parse HEAD)" "$outcome" || problem "$name: could not set the build status"
-
   body=$(pr_body "$entry" "$outcome" "$auto")
-  if [[ -n $pr ]]; then
-    gh pr edit "$pr" --title "$title" --body "$body" >/dev/null
-  else
-    url=$(gh pr create --base "$base" --head "$branch" --title "$title" --body "$body")
+
+  # Reviews start on the push, so an open PR gets its new title and body first:
+  # a review of the new commit must never read the old version in the title.
+  # A new PR is created after the push, with both in place from the start.
+  if [[ -n $pr ]] && ! gh pr edit "$pr" --title "$title" --body "$body" >/dev/null; then
+    rows+=("| \`$name\` | $change | could not retitle the PR, so the new commit was not pushed | #$pr |")
+    problem "$name: could not update the title and body of #$pr"
+    continue
+  fi
+  if ! git push -q -f origin "$branch"; then
+    rows+=("| \`$name\` | $change | push failed | ${pr:+#$pr} |")
+    problem "$name: could not push $branch${pr:+, so #$pr is titled ahead of its commit until the next run}"
+    continue
+  fi
+  set_build_status "$(git rev-parse HEAD)" "$outcome" || problem "$name: could not set the build status"
+  if [[ -z $pr ]]; then
+    if ! url=$(gh pr create --base "$base" --head "$branch" --title "$title" --body "$body"); then
+      rows+=("| \`$name\` | $change | pushed, but no PR could be opened | |")
+      problem "$name: pushed $branch but could not open a PR"
+      continue
+    fi
     pr=${url##*/}
   fi
   if [[ $auto != true ]]; then
