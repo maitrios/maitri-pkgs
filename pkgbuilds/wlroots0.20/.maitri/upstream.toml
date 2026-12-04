@@ -1,1 +1,2 @@
 manual = "rebase the splash handoff patch series before updating"
+rebuild_on = ["libdisplay-info", "libliftoff"]
