@@ -680,9 +680,11 @@ def update_recipe(recipe: Recipe, method: str, context: Context) -> dict:
         after = version_of(recipe.path)
         if after[:2] == before[:2]:
             if after[2] == before[2]:
-                if not before[2].isdigit():
+                if not re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", before[2]):
                     raise UpdateError(f"cannot bump pkgrel {before[2]!r}")
-                recipe.pkgbuild.write_text(assign(text, "pkgrel", str(int(before[2]) + 1)))
+                prefix, dot, release = before[2].rpartition(".")
+                pkgrel = f"{prefix}{dot}{int(release) + 1}"
+                recipe.pkgbuild.write_text(assign(text, "pkgrel", pkgrel))
         elif vercmp(format_version(*after[:2]), format_version(*before[:2])) <= 0:
             raise UpdateError(f"refusing to move {format_version(*before)} back to {format_version(*after)}")
         if current:

@@ -1,1 +1,13 @@
 manual = "rebase the splash handoff patch series before updating"
+rebuild_on = [
+  "aquamarine",
+  "glslang",
+  "hyprcursor",
+  "hyprgraphics",
+  "hyprutils",
+  "hyprwire",
+  "lua",
+  "muparser",
+  "re2",
+  "tomlplusplus",
+]
