@@ -51,19 +51,11 @@ fi
 #    of the list above and reads as "not behind". Name them instead.
 echo
 python3 - <<'PY'
-import json, pathlib, re, sys
+import json, pathlib, sys, tomllib
 
-config = pathlib.Path(".nvchecker.toml").read_text()
-sources = {}
-section = None
-for line in config.splitlines():
-    header = re.match(r"^\[([A-Za-z0-9._-]+)\]", line)
-    if header:
-        section = header.group(1)
-        sources[section] = "?"
-    elif section and line.startswith("source"):
-        sources[section] = line.split("=", 1)[1].strip().strip('"')
-sources.pop("__config__", None)
+config = tomllib.loads(pathlib.Path(".nvchecker.toml").read_text())
+config.pop("__config__", None)
+sources = {name: entry.get("source", "?") for name, entry in config.items()}
 
 fetched = json.loads(pathlib.Path(".nvchecker/newver.json").read_text())["data"]
 missing = sorted(name for name in sources if not fetched.get(name))
