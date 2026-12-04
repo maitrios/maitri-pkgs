@@ -1,8 +1,9 @@
-# Maintainer: David Heinemeier Hansson <david@hey.com>
+# Maintainer: Kindness <c@k7.dev>
+# Contributor: David Heinemeier Hansson <david@hey.com>
 
 pkgname=fantasi
 pkgver=0.3.4
-pkgrel=1
+pkgrel=2
 pkgdesc='Make and change images with maitri local image models'
 arch=('x86_64' 'aarch64')
 url='https://github.com/omacom/fantasi'

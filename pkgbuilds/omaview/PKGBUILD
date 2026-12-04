@@ -1,8 +1,9 @@
-# Maintainer: David Heinemeier Hansson <david@hey.com>
+# Maintainer: Kindness <c@k7.dev>
+# Contributor: David Heinemeier Hansson <david@hey.com>
 
 pkgname=omaview
 pkgver=0.1.2
-pkgrel=1
+pkgrel=2
 pkgdesc="maitri's picture viewer and media player"
 arch=('x86_64' 'aarch64')
 url='https://github.com/omacom/omaview'

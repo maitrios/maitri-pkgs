@@ -1,8 +1,9 @@
-# Maintainer: David Heinemeier Hansson <david@hey.com>
+# Maintainer: Kindness <c@k7.dev>
+# Contributor: David Heinemeier Hansson <david@hey.com>
 
 pkgname=flowtunes
 pkgver=0.4.1
-pkgrel=1
+pkgrel=2
 pkgdesc='Endless music in the genre you pick, made with maitri local music models'
 arch=('x86_64' 'aarch64')
 url='https://github.com/omacom/flowtunes'

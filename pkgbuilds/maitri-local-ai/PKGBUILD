@@ -1,7 +1,8 @@
-# Maintainer: David Heinemeier Hansson <david@hey.com>
+# Maintainer: Kindness <c@k7.dev>
+# Contributor: David Heinemeier Hansson <david@hey.com>
 pkgname=maitri-local-ai
 pkgver=0.22.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Run open models locally for maitri's coding agents, with curated recipes per machine"
 arch=('any')
 url="https://github.com/omacom/omarchy-local-ai"
@@ -17,11 +18,11 @@ prepare() {
   cd "$srcdir/${url##*/}-$pkgver"
   mv "${url##*/}" "$pkgname"
 
-  # Preserve the published runtime image namespace, mirrors and the key
-  # protocol used by the prebuilt images and their health probes.
+  # Preserve upstream catalog tier values, registry locations and the key
+  # protocol used by prebuilt runtime images and their health probes.
   sed -i -E \
     -e '/IMAGE_MIRROR_NAMESPACE =|WEIGHT_MIRROR_CN =|IMAGE_MIRRORS =|hosts = args.hosts/! {
-      /omacom\//b
+      /omacom\/|tier not in|tier must be/b
       s/omarchy/maitri/g
       s/Omarchy/maitri/g
       s/OMARCHY_(LOCAL_AI_CATALOG|REGION_FILE)/MAITRI_\1/g
@@ -32,6 +33,7 @@ prepare() {
     -e 's|omacom/maitri-local-ai|omacom/omarchy-local-ai|g' \
     -e 's|registry.maitri.org|registry.omarchy.org|g; s|ai.maitri.cn|ai.omarchy.cn|g' \
     README.md docs/engine.md
+  sed -i 's/omarchy/maitri/g; s/Omarchy/maitri/g' "system/90-${url##*/}-link"
 }
 
 check() {
@@ -50,6 +52,8 @@ package() {
 
   install -dm755 "$pkgdir/usr/bin"
   ln -s "/usr/share/$pkgname/$pkgname" "$pkgdir/usr/bin/$pkgname"
+
+  install -Dm755 "system/90-${url##*/}-link" "$pkgdir/etc/NetworkManager/dispatcher.d/90-$pkgname-link"
 
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
   install -Dm644 docs/engine.md "$pkgdir/usr/share/doc/$pkgname/engine.md"
