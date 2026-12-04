@@ -42,6 +42,10 @@ sha256sums=('90cc4cb7dd5e2f4f8e92e3046930016b4aee515b6c428e2c49d18fca8c249e0f')
 prepare() {
   cd "$srcdir/$pkgname-$pkgver"
 
+  # Home folder labels are capitalized by Folio. Keep the test expectations
+  # distinct from the lowercase directory names in the fixtures.
+  sed -i '/QString/s/"Omarchy"/"Maitri"/g' tests/test_places_disks.cpp
+
   # Keep desktop commands, theme paths and translated prompts aligned with maitri.
   find src tests -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.qml' -o -name '*.json' -o -name '*.md' \) \
     -exec sed -i 's/omarchy/maitri/g; s/Omarchy/maitri/g; s/OMARCHY/MAITRI/g' {} +
