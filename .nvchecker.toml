@@ -397,3 +397,63 @@ regex = '"version":"([0-9.]+)"'
 # follow a branch rather than a release. maitri-keyring carries the signing key and has no upstream;
 # dell-xps-touchpad-haptics and intel-ipu7-camera are omarchy-pkgs-authored recipes with no release
 # feed of their own, so they move only when omarchy-pkgs moves them.
+
+# --- maitri 4.6 desktop and local model packages -------------------------------
+[fantasi]
+source = "github"
+github = "omacom/fantasi"
+use_latest_release = true
+prefix = "v"
+
+[flowtunes]
+source = "github"
+github = "omacom/flowtunes"
+use_latest_release = true
+prefix = "v"
+
+[folio]
+source = "github"
+github = "omacom/folio"
+use_latest_release = true
+prefix = "v"
+
+[maplemono-nf-cn-basic]
+source = "github"
+github = "subframe7536/maple-font"
+use_latest_release = true
+prefix = "v"
+
+[noto-fonts-cjk-vf]
+source = "github"
+github = "notofonts/noto-cjk"
+use_max_tag = true
+prefix = "Sans"
+include_regex = '^Sans[0-9]+\.[0-9]+$'
+
+[omaview]
+source = "github"
+github = "omacom/omaview"
+use_latest_release = true
+prefix = "v"
+
+[pi-coding-agent]
+source = "github"
+github = "earendil-works/pi"
+use_latest_release = true
+prefix = "v"
+
+[playwright-cli]
+source = "npm"
+npm = "@playwright/cli"
+
+[qtengine]
+source = "github"
+github = "kossLAN/qtengine"
+use_max_tag = true
+include_regex = '^[0-9]+\.[0-9]+\.[0-9]+$'
+
+[maitri-local-ai]
+source = "github"
+github = "omacom/omarchy-local-ai"
+use_latest_release = true
+prefix = "v"

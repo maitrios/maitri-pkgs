@@ -1,0 +1,64 @@
+# Maintainer: David Heinemeier Hansson <david@hey.com>
+
+pkgname=fantasi
+pkgver=0.3.4
+pkgrel=1
+pkgdesc='Make and change images with maitri local image models'
+arch=('x86_64' 'aarch64')
+url='https://github.com/omacom/fantasi'
+license=('MIT')
+options=('!debug')
+depends=(
+  'ffmpeg'
+  'hicolor-icon-theme'
+  'qt6-base'
+  'qt6-declarative'
+  'qt6-multimedia'
+  'qt6-multimedia-ffmpeg'
+  'qt6-svg'
+  'qt6-wayland'
+  'xdg-desktop-portal'
+)
+optdepends=(
+  'maitri-local-ai: runs the image models Fantasi uses'
+)
+makedepends=(
+  'cmake'
+  'gcc'
+  'make'
+  'qt6-shadertools'
+)
+checkdepends=(
+  'noto-fonts'
+)
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('35c55e6aa236847b1759fe8e8fff0dae7f278fc77250edd43d410107bcf5f372')
+
+prepare() {
+  cd "$srcdir/$pkgname-$pkgver"
+
+  # Keep desktop commands, theme paths and translated prompts aligned with maitri.
+  find src tests -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.qml' -o -name '*.json' -o -name '*.md' \) \
+    -exec sed -i 's/omarchy/maitri/g; s/Omarchy/maitri/g; s/OMARCHY/MAITRI/g' {} +
+  sed -i 's/omarchy/maitri/g; s/Omarchy/maitri/g' CMakeLists.txt
+  sed -i -e 's/omarchy/maitri/g; s/Omarchy/maitri/g' \
+    -e 's|github.com/omacom/maitri-local-ai|github.com/omacom/omarchy-local-ai|g' README.md
+}
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver"
+  ./bin/build
+}
+
+check() {
+  cd "$srcdir/$pkgname-$pkgver"
+  local config
+  config=$(mktemp -d "$srcdir/test-config.XXXXXX")
+  XDG_CONFIG_HOME="$config" QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+  DESTDIR="$pkgdir" cmake --install build --prefix /usr
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
