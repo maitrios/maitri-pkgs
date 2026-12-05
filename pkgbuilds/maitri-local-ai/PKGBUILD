@@ -1,0 +1,61 @@
+# Maintainer: Kindness <c@k7.dev>
+# Contributor: David Heinemeier Hansson <david@hey.com>
+pkgname=maitri-local-ai
+pkgver=0.22.0
+pkgrel=2
+pkgdesc="Run open models locally for maitri's coding agents, with curated recipes per machine"
+arch=('any')
+url="https://github.com/omacom/omarchy-local-ai"
+license=('MIT')
+options=('!debug')
+depends=('python' 'systemd')
+optdepends=('podman: runs the models as rootless containers'
+            'crun: the container runtime the models use')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('3ac8c28bd4b220c37bd42c6d2313185c43e413ecaab8ba761c034dded46ef921')
+
+prepare() {
+  cd "$srcdir/${url##*/}-$pkgver"
+  mv "${url##*/}" "$pkgname"
+
+  # Preserve upstream catalog tier values, registry locations and the key
+  # protocol used by prebuilt runtime images and their health probes.
+  sed -i -E \
+    -e '/IMAGE_MIRROR_NAMESPACE =|WEIGHT_MIRROR_CN =|IMAGE_MIRRORS =|hosts = args.hosts/! {
+      /omacom\/|tier not in|tier must be/b
+      s/omarchy/maitri/g
+      s/Omarchy/maitri/g
+      s/OMARCHY_(LOCAL_AI_CATALOG|REGION_FILE)/MAITRI_\1/g
+    }' agent_local.py
+
+  # Keep documentation links to the upstream image registries intact.
+  sed -i -e 's/omarchy/maitri/g; s/Omarchy/maitri/g' \
+    -e 's|omacom/maitri-local-ai|omacom/omarchy-local-ai|g' \
+    -e 's|registry.maitri.org|registry.omarchy.org|g; s|ai.maitri.cn|ai.omarchy.cn|g' \
+    README.md docs/engine.md
+  sed -i 's/omarchy/maitri/g; s/Omarchy/maitri/g' "system/90-${url##*/}-link"
+}
+
+check() {
+  cd "$srcdir/${url##*/}-$pkgver"
+  "./$pkgname" validate .
+}
+
+package() {
+  cd "$srcdir/${url##*/}-$pkgver"
+
+  # The engine discovers the matching catalog beside its own executable.
+  install -dm755 "$pkgdir/usr/share/$pkgname"
+  cp -a catalog.toml best.toml recipes runtimes reviews measurements "$pkgdir/usr/share/$pkgname/"
+  install -Dm644 agent_local.py "$pkgdir/usr/share/$pkgname/agent_local.py"
+  install -Dm755 "$pkgname" "$pkgdir/usr/share/$pkgname/$pkgname"
+
+  install -dm755 "$pkgdir/usr/bin"
+  ln -s "/usr/share/$pkgname/$pkgname" "$pkgdir/usr/bin/$pkgname"
+
+  install -Dm755 "system/90-${url##*/}-link" "$pkgdir/etc/NetworkManager/dispatcher.d/90-$pkgname-link"
+
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 docs/engine.md "$pkgdir/usr/share/doc/$pkgname/engine.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
