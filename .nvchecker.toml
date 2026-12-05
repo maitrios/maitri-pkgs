@@ -397,3 +397,27 @@ regex = '"version":"([0-9.]+)"'
 # follow a branch rather than a release. maitri-keyring carries the signing key and has no upstream;
 # dell-xps-touchpad-haptics and intel-ipu7-camera are omarchy-pkgs-authored recipes with no release
 # feed of their own, so they move only when omarchy-pkgs moves them.
+
+# --- Patched splash and login stack -----------------------------------------
+[greetd]
+source = "git"
+git = "https://git.sr.ht/~kennylevinsen/greetd"
+
+["wlroots0.20"]
+source = "git"
+git = "https://gitlab.freedesktop.org/wlroots/wlroots.git"
+include_regex = '^0\.20\.\d+$'
+
+[aquamarine]
+source = "github"
+github = "hyprwm/aquamarine"
+use_max_tag = true
+prefix = "v"
+include_regex = '^v\d+\.\d+\.\d+$'
+
+[hyprland]
+source = "github"
+github = "hyprwm/Hyprland"
+use_max_tag = true
+prefix = "v"
+include_regex = '^v\d+\.\d+\.\d+$'
