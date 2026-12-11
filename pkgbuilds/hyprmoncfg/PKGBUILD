@@ -1,7 +1,7 @@
 # Maintainer: Kindness <c@k7.dev>
 # Contributor: Carmine Paolino <carmine@paolino.me>
 pkgname=hyprmoncfg
-pkgver=1.30.1
+pkgver=1.30.5
 pkgrel=1
 pkgdesc="Terminal-first monitor configurator and auto-switching daemon for Hyprland"
 arch=('x86_64' 'aarch64')
@@ -14,8 +14,8 @@ options=('!debug')
 # The deps archive holds the release's Go module cache, so the build is offline.
 source=("hyprmoncfg-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz"
         "hyprmoncfg-${pkgver}-deps.tar.xz::${url}/releases/download/v${pkgver}/hyprmoncfg-${pkgver}-deps.tar.xz")
-sha256sums=('c5c03dc5ae1496db51755d41867b318fde9b1b6f8430354a9b98cd2093bb29f4'
-            '8579ef40e17694885850492080dd2ed498e29bb6462fc8321c15e48a3347db5a')
+sha256sums=('3cb55e893e46ed06fe3231f3637d79b3a0ef1498a89a72b031526576e9eb3635'
+            '35f7d81af65c663fc830bd1952bb37667bea33afdd4c02a5e05da95c64059157')
 
 build() {
   cd "${srcdir}/${pkgname}-${pkgver}"
