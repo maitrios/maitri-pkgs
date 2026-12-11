@@ -1,0 +1,1 @@
+rebuild_on = ["qt5-base", "qt6-base"]
