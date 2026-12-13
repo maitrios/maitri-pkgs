@@ -9,6 +9,7 @@ import importlib.util
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 loader = importlib.machinery.SourceFileLoader("update_packages", str(Path(__file__).with_name("update-packages")))
 spec = importlib.util.spec_from_loader(loader.name, loader)
@@ -62,6 +63,28 @@ class AssignPkgver(unittest.TestCase):
 
     def test_reserved_carrier(self):
         self.refuses('pkgname=foo\npkgrel=1\npkgver="${pkgrel}"\n', "2", "_-prefixed")
+
+
+class RebuildPkgrel(unittest.TestCase):
+    def test_manual_recipe_rebuilds_on_dependency_update(self):
+        for before, after in (("1", "2"), ("1.3", "1.4"), ("2.9", "2.10")):
+            with self.subTest(pkgrel=before), tempfile.TemporaryDirectory() as tmp:
+                recipe = up.Recipe("foo", Path(tmp), {
+                    "manual": "rebase patches before updating pkgver",
+                    "rebuild_on": ["hyprutils"],
+                })
+                recipe.pkgbuild.write_text(f"pkgver=1.0\npkgrel={before}\n")
+                record = up.rebuild_record(recipe)
+                record.parent.mkdir()
+                record.write_text('{"hyprutils": "0.14.3-1"}\n')
+                method = up.method_for(recipe, {})
+                with patch.object(up, "repo_versions", return_value={"hyprutils": ("extra", "0.14.4-1")}):
+                    result = up.update_recipe(recipe, method, up.Context(dry_run=False))
+                self.assertEqual(result["status"], "updated")
+                self.assertEqual(result["method"], "rebuild")
+                self.assertEqual(result["new"], f"1.0-{after}")
+                self.assertEqual(up.version_of(recipe.path), ("", "1.0", after))
+                self.assertIn('"hyprutils": "0.14.4-1"', record.read_text())
 
 
 if __name__ == "__main__":
