@@ -1,0 +1,38 @@
+# Maintainer: Birk Skyum <birk.skyum@pm.me>
+
+# Board data for Qualcomm Wi-Fi cards linux-firmware does not list yet, taken from the record
+# linux-firmware ships for the card's family. The package holds no firmware: a pacman hook
+# copies the record from the installed linux-firmware on the machine itself.
+
+pkgname=ath12k-board-fallback
+pkgver=1
+pkgrel=5
+pkgdesc="Board data for Qualcomm Wi-Fi cards linux-firmware does not list yet, from their card family's record"
+arch=('any')
+url="https://github.com/omacom/omarchy-pkgs"
+license=('MIT')
+depends=('python' 'zstd')
+options=('!debug')
+source=(
+  'ath12k-board-fallback'
+  'cards'
+  'README.package.md'
+  '60-ath12k-board-fallback.hook'
+  '60-ath12k-board-fallback-remove.hook'
+  'LICENSE'
+)
+sha256sums=('eca4b3d3febf4bfc4fc2d604c7d90297c8efe08dfe36873f7736935d68af8141'
+            '477a1d5f6f078b0e9c9d2303d201e86d9f6395bda4c9be2be53b5eb4bd4ed136'
+            'bf218ce0bca19aae30150679b7a3b151c87b72f4a574f47f1a249aa05ea9cd74'
+            '5144cfc71d276309715ea8e9d75d4db42b69b47e925f53b3e172cddb354fe7c0'
+            '75997b9d9d9390319f8191a322c822f8c998c49c867d7c525acf534ff575c6ef'
+            '717ba1949502290f8e47688ae2e323acd06c8ca47aec9f7596b15f678c1af4a2')
+
+package() {
+  install -Dm755 ath12k-board-fallback "${pkgdir}/usr/bin/ath12k-board-fallback"
+  install -Dm644 cards "${pkgdir}/usr/share/${pkgname}/cards"
+  install -Dm644 README.package.md "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+  install -Dm644 LICENSE "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+  install -Dm644 -t "${pkgdir}/usr/share/libalpm/hooks" 60-ath12k-board-fallback.hook \
+    60-ath12k-board-fallback-remove.hook
+}
