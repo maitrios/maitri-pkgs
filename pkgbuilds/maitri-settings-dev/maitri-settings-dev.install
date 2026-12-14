@@ -81,11 +81,10 @@ _etc_overrides_apply() {
   # Ensure parent dirs exist. cups-browsed may not be installed yet during ISO
   # bootstrap; do not create /etc/cups/cups-browsed.conf before the package is
   # installed or pacman will preserve its packaged file as a noisy .pacnew.
-  install -d /etc/plymouth /etc/security /etc/skel
+  install -d /etc/security /etc/skel
 
   # NOTE: these cp -f's are intentionally destructive on every install/upgrade.
-  # Users who customize /etc/os-release, /etc/plymouth/plymouthd.conf (theme
-  # switch), /etc/cups/cups-browsed.conf, /etc/cups/cups-files.conf, /etc/nsswitch.conf,
+  # Users who customize /etc/os-release, /etc/cups/cups-browsed.conf, /etc/cups/cups-files.conf, /etc/nsswitch.conf,
   # /etc/security/faillock.conf, or /etc/skel/.bashrc WILL have their changes
   # reset to maitri defaults each time maitri-settings-dev is upgraded. This is
   # the trade-off of routing upstream-owned paths through etc-overrides instead
@@ -98,10 +97,9 @@ _etc_overrides_apply() {
     install -d /etc/cups
     cp -f /usr/share/maitri/etc-overrides/cups-cups-browsed.conf /etc/cups/cups-browsed.conf
   fi
-  cp -f /usr/share/maitri/etc-overrides/plymouth-plymouthd.conf /etc/plymouth/plymouthd.conf
   cp -f /usr/share/maitri/etc-overrides/dot.bashrc              /etc/skel/.bashrc
   chmod 0644 /etc/os-release /etc/security/faillock.conf /etc/nsswitch.conf \
-             /etc/plymouth/plymouthd.conf /etc/skel/.bashrc
+             /etc/skel/.bashrc
   if [[ -f /etc/cups/cups-browsed.conf ]]; then
     chmod 0644 /etc/cups/cups-browsed.conf
   fi
