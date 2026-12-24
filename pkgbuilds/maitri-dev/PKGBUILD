@@ -10,16 +10,11 @@ url='https://github.com/maitrios/maitri'
 license=('MIT')
 provides=('maitri')
 conflicts=('maitri')
-# Hard depends: only packages whose removal would brick the desktop. The ISO
-# pacstraps the full default install set from install/maitri-base.packages.
+# Keep the desktop core and 4.6 default additions in sync with
+# install/maitri-base.packages. The ISO pacstraps the full list.
 depends=(
   # maitri meta
   'maitri-keyring'
-  # Exact-version pin: maitri-settings-dev `provides=maitri-settings`
-  # (unversioned), and an unversioned dependency here would let the dev
-  # package satisfy it, leaving a mixed dev/stable install. A versioned
-  # dependency can only be satisfied by the real maitri-settings built
-  # from the same _commit, and forces the pair to upgrade together.
   'maitri-settings-dev'
   # The default login shell and its functions
   'fish'
@@ -27,10 +22,38 @@ depends=(
 
   # Wayland / Hyprland core
   'hyprland'
-  'quickshell'
   'uwsm'
-  'sddm'
   'xdg-desktop-portal-hyprland'
+
+  # Login and native boot/shutdown splash
+  'greetd'
+  'sway'
+  'seatd'
+  'wlroots0.20'
+  'quickshell'
+  'librsvg'
+  'noto-fonts'
+  'adwaita-cursors'
+  'xkeyboard-config'
+
+  # 4.6 default applications, agent tools, and fonts
+  'fantasi'
+  'flowtunes'
+  'folio'
+  'helium-browser-bin'
+  'maitri-local-ai'
+  'maplemono-nf-cn-basic'
+  'noto-fonts-cjk-vf'
+  'omaview'
+  'papers'
+  'pi-coding-agent'
+  'pinta'
+  'playwright-cli'
+  'qtengine'
+
+  # User services enabled on first login
+  'hyprmoncfg'
+  'vicinae-bin'
 
   # Audio / auth / portal essentials
   'wireplumber'
@@ -52,7 +75,7 @@ depends=(
 
   # Bootloader and snapshot stack. Lives here rather than on maitri-settings
   # because maitri-settings is also installed into the live ISO env (for
-  # plymouth / /etc/skel seeding), where the limine-mkinitcpio-hook would fail
+  # splash and /etc/skel seeding), where the limine-mkinitcpio-hook would fail
   # with 'Cannot detect an ESP path' inside the chroot.
   'limine'
   'limine-mkinitcpio-hook'
@@ -143,6 +166,9 @@ package() {
   install -Dm644 default/libalpm/hooks/00-maitri-update-guard.hook "$pkgdir/usr/share/libalpm/hooks/00-maitri-update-guard.hook"
   install -Dm644 default/libalpm/hooks/10-maitri-hyprland-reload-pause.hook "$pkgdir/usr/share/libalpm/hooks/10-maitri-hyprland-reload-pause.hook"
   install -Dm644 default/libalpm/hooks/90-maitri-hyprland-reload-resume.hook "$pkgdir/usr/share/libalpm/hooks/90-maitri-hyprland-reload-resume.hook"
+
+  install -Dm644 default/libalpm/hooks/90-maitri-boot-splash.hook "$pkgdir/usr/share/libalpm/hooks/90-maitri-boot-splash.hook"
+  install -Dm644 default/libalpm/hooks/91-maitri-initcpio-rebuild.hook "$pkgdir/usr/share/libalpm/hooks/91-maitri-initcpio-rebuild.hook"
 
   # Lives in maitri-pkgs: a plain pacman -Syu that upgrades bat skips maitri
   # update's bat cache rebuild, and bat fails until its cache is rebuilt.
