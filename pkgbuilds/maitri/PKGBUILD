@@ -10,17 +10,17 @@
 #    provenance only (empty when cut from a bare commit). maitri and
 #    maitri-settings must always carry identical _tag/_commit/pkgver/pkgrel.
 pkgname='maitri'
-_tag='v0.8.1'
-_commit='8de55c75e93228cdd55ebfb7b786a764eee41ef5'
-pkgver=0.8.1
+_tag='v0.9.0'
+_commit='c3a063186d93ae6e6e90acf2904506888a1552bd'
+pkgver=0.9.0
 pkgrel=1
 pkgdesc='A beautiful, opinionated Arch Linux desktop by Kindness, grown from Omarchy'
 arch=('x86_64')
 url='https://github.com/maitrios/maitri'
 license=('MIT')
 conflicts=('maitri-dev')
-# Hard depends: only packages whose removal would brick the desktop. The ISO
-# pacstraps the full default install set from install/maitri-base.packages.
+# Keep the desktop core and 4.6 default additions in sync with
+# install/maitri-base.packages. The ISO pacstraps the full list.
 depends=(
   # maitri meta
   'maitri-keyring'
@@ -36,10 +36,37 @@ depends=(
 
   # Wayland / Hyprland core
   'hyprland'
-  'quickshell'
   'uwsm'
-  'sddm'
   'xdg-desktop-portal-hyprland'
+
+  # Login and native boot/shutdown splash
+  'greetd'
+  'sway'
+  'seatd'
+  'wlroots0.20'
+  'quickshell'
+  'librsvg'
+  'noto-fonts'
+  'adwaita-cursors'
+  'xkeyboard-config'
+
+  # 4.6 default applications, agent tools, and fonts
+  'fantasi'
+  'flowtunes'
+  'folio'
+  'helium-browser-bin'
+  'maitri-local-ai'
+  'noto-fonts-cjk-vf'
+  'omaview'
+  'papers'
+  'pi-coding-agent'
+  'pinta'
+  'playwright-cli'
+  'qtengine'
+
+  # User services enabled on first login
+  'hyprmoncfg'
+  'vicinae-bin'
 
   # Audio / auth / portal essentials
   'wireplumber'
@@ -61,7 +88,7 @@ depends=(
 
   # Bootloader and snapshot stack. Lives here rather than on maitri-settings
   # because maitri-settings is also installed into the live ISO env (for
-  # plymouth / /etc/skel seeding), where the limine-mkinitcpio-hook would fail
+  # splash and /etc/skel seeding), where the limine-mkinitcpio-hook would fail
   # with 'Cannot detect an ESP path' inside the chroot.
   'limine'
   'limine-mkinitcpio-hook'
@@ -86,6 +113,7 @@ fi
 source+=('maitri-bat-cache.hook' 'maitri-bat-cache')
 sha256sums+=('4a6bbaa41a8b390ec9879554fddf715ee8feff75c3dcb2c0034084def92856b2'
              '269122b841fdf5556e065af3154f907b95078852b0e6c3d0963cf3a02cae188e')
+
 
 prepare() {
   if [[ -n "${MAITRI_SRC:-}" ]]; then
@@ -133,6 +161,9 @@ package() {
   install -Dm644 default/libalpm/hooks/00-maitri-update-guard.hook "$pkgdir/usr/share/libalpm/hooks/00-maitri-update-guard.hook"
   install -Dm644 default/libalpm/hooks/10-maitri-hyprland-reload-pause.hook "$pkgdir/usr/share/libalpm/hooks/10-maitri-hyprland-reload-pause.hook"
   install -Dm644 default/libalpm/hooks/90-maitri-hyprland-reload-resume.hook "$pkgdir/usr/share/libalpm/hooks/90-maitri-hyprland-reload-resume.hook"
+
+  install -Dm644 default/libalpm/hooks/90-maitri-boot-splash.hook "$pkgdir/usr/share/libalpm/hooks/90-maitri-boot-splash.hook"
+  install -Dm644 default/libalpm/hooks/91-maitri-initcpio-rebuild.hook "$pkgdir/usr/share/libalpm/hooks/91-maitri-initcpio-rebuild.hook"
 
   # Lives in maitri-pkgs: a plain pacman -Syu that upgrades bat skips maitri
   # update's bat cache rebuild, and bat fails until its cache is rebuilt.
