@@ -21,7 +21,7 @@ source=(
   '60-ath12k-board-fallback-remove.hook'
   'LICENSE'
 )
-sha256sums=('eca4b3d3febf4bfc4fc2d604c7d90297c8efe08dfe36873f7736935d68af8141'
+sha256sums=('b6c2985e73a98ca535262a4bc4df804a728e0bce0c63d8786058da7efdf624c1'
             '477a1d5f6f078b0e9c9d2303d201e86d9f6395bda4c9be2be53b5eb4bd4ed136'
             'bf218ce0bca19aae30150679b7a3b151c87b72f4a574f47f1a249aa05ea9cd74'
             '5144cfc71d276309715ea8e9d75d4db42b69b47e925f53b3e172cddb354fe7c0'

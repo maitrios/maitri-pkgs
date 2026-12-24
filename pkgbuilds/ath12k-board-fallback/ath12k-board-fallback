@@ -163,7 +163,7 @@ def write_state(state, check):
     with tempfile.NamedTemporaryFile("w", dir=os.path.dirname(STATE), delete=False) as f:
         for rel, digest in sorted(state.items()):
             f.write(f"{rel} {digest}\n")
-    os.chmod(f.name, 0o644)
+    os.chmod(f.name, 0o600)
     os.replace(f.name, STATE)
 
 
@@ -210,6 +210,7 @@ def install_copy(rel, data, state, check, why):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with tempfile.NamedTemporaryFile(dir=os.path.dirname(path), delete=False) as f:
             f.write(data)
+        # World-readable like every other blob under /usr/lib/firmware, which CodeQL's overly-permissive-file rule flags.
         os.chmod(f.name, 0o644)
         os.replace(f.name, path)
     state[rel] = digest
