@@ -71,10 +71,6 @@ source = "aur"
 strip_release = true
 
 
-[python-terminaltexteffects]
-source = "aur"
-strip_release = true
-
 [spotify]
 source = "aur"
 strip_release = true
@@ -88,10 +84,6 @@ source = "aur"
 strip_release = true
 
 [tuxedo-drivers-nocompatcheck-dkms]
-source = "aur"
-strip_release = true
-
-[typora]
 source = "aur"
 strip_release = true
 
@@ -124,10 +116,6 @@ strip_release = true
 source = "aur"
 strip_release = true
 
-[yt6801-dkms]
-source = "aur"
-strip_release = true
-
 # --- No AUR counterpart: track upstream directly -----------------------------
 [asdcontrol]
 source = "github"
@@ -148,16 +136,6 @@ source = "github"
 github = "quickshell-mirror/quickshell"
 use_max_tag = true
 prefix = "v"
-
-# No AUR package of this name exists (only -git and -mkhl forks), so track the
-# upstream GitLab project the recipe already builds from.
-[xdg-terminal-exec]
-source = "gitlab"
-host = "gitlab.freedesktop.org"
-gitlab = "Vladimir-csp/xdg-terminal-exec"
-use_max_tag = true
-prefix = "v"
-
 
 # --- Local / custom: intentionally not tracked -------------------------------
 # dell-xps-touchpad-haptics  — maitri-internal package, no upstream release feed.
