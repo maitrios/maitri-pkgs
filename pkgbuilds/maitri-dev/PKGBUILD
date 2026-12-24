@@ -42,7 +42,6 @@ depends=(
   'folio'
   'helium-browser-bin'
   'maitri-local-ai'
-  'maplemono-nf-cn-basic'
   'noto-fonts-cjk-vf'
   'omaview'
   'papers'
