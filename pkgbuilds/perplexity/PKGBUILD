@@ -90,7 +90,7 @@ package() {
   local deb_var="_deb_${CARCH}"
   local deb="${!deb_var}"
 
-  bsdtar -xOf "${deb}" data.tar.xz |
+  bsdtar -xOf "${deb}" 'data.tar.*' |
     bsdtar --no-same-owner -xf - -C "${pkgdir}"
 
   # 26.9.1 started shipping a systemd unit under /lib, and owning /lib -- a
