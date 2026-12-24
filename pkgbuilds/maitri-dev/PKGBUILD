@@ -49,6 +49,10 @@ depends=(
   'papers'
   'pi-coding-agent'
   'pinta'
+  # Workaround: Arch moved dotnet-runtime to 11 and split 10 out, and -Syu won't
+  # install the new provider Pinta needs, so every update stops. Depending on it
+  # here pulls it into the same upgrade. Drop it along with Pinta.
+  'dotnet-runtime-10.0'
   'playwright-cli'
   'qtengine'
 
