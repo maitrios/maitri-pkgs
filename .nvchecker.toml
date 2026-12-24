@@ -403,12 +403,6 @@ github = "omacom/folio"
 use_latest_release = true
 prefix = "v"
 
-[maplemono-nf-cn-basic]
-source = "github"
-github = "subframe7536/maple-font"
-use_latest_release = true
-prefix = "v"
-
 # The updater maps one feed to pkgver. It follows Sans here. Check Serif tags
 # separately and refresh _serif and its checksum with a pkgrel bump.
 [noto-fonts-cjk-vf]
