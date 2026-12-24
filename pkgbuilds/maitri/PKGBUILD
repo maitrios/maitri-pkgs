@@ -62,10 +62,11 @@ depends=(
   'omaview'
   'papers'
   'pi-coding-agent'
-  'pinta'
   # Workaround: Arch moved dotnet-runtime to 11 and split 10 out, and -Syu won't
-  # install the new provider Pinta needs, so every update stops. Depending on it
-  # here pulls it into the same upgrade. Drop it along with Pinta.
+  # install the new provider Pinta needs, so a machine that still has Pinta stops
+  # before the migration that removes it can run. Depending on it here pulls it
+  # into that upgrade. Drop it once 0.8 machines have moved on; orphan cleanup
+  # then takes the runtime.
   'dotnet-runtime-10.0'
   'playwright-cli'
   'qtengine'
