@@ -53,7 +53,9 @@ depends=(
   # 4.6 default applications, agent tools, and fonts
   'fantasi'
   'flowtunes'
-  'folio'
+  # Files (folio) comes from its migration, which takes Nautilus out first:
+  # both own org.freedesktop.FileManager1.service, so depending on it here
+  # stops every upgrade from a machine that still has Nautilus.
   'helium-browser-bin'
   'maitri-local-ai'
   'noto-fonts-cjk-vf'
