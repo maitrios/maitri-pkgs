@@ -71,20 +71,20 @@ class RebuildPkgrel(unittest.TestCase):
             with self.subTest(pkgrel=before), tempfile.TemporaryDirectory() as tmp:
                 recipe = up.Recipe("foo", Path(tmp), {
                     "manual": "rebase patches before updating pkgver",
-                    "rebuild_on": ["hyprutils"],
+                    "rebuild_on": ["libdisplay-info"],
                 })
                 recipe.pkgbuild.write_text(f"pkgver=1.0\npkgrel={before}\n")
                 record = up.rebuild_record(recipe)
                 record.parent.mkdir()
-                record.write_text('{"hyprutils": "0.14.3-1"}\n')
+                record.write_text('{"libdisplay-info": "0.3.0-1"}\n')
                 method = up.method_for(recipe, {})
-                with patch.object(up, "repo_versions", return_value={"hyprutils": ("extra", "0.14.4-1")}):
+                with patch.object(up, "repo_versions", return_value={"libdisplay-info": ("extra", "0.4.0-1")}):
                     result = up.update_recipe(recipe, method, up.Context(dry_run=False))
                 self.assertEqual(result["status"], "updated")
                 self.assertEqual(result["method"], "rebuild")
                 self.assertEqual(result["new"], f"1.0-{after}")
                 self.assertEqual(up.version_of(recipe.path), ("", "1.0", after))
-                self.assertIn('"hyprutils": "0.14.4-1"', record.read_text())
+                self.assertIn('"libdisplay-info": "0.4.0-1"', record.read_text())
 
 
 if __name__ == "__main__":
