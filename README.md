@@ -63,7 +63,7 @@ Run workflow** with an optional `packages` list:
    - `[apt]`: the vendor's Debian repository. `InRelease` must verify against the key pinned next to
      the recipe, and the `Packages` index against `InRelease`. pkgver, any `_`-variables the
      `filename` template captures and every architecture's SHA256 come from that index. claude-desktop,
-     openai-codex-desktop, perplexity and paper-desktop use it.
+     openai-codex-desktop and perplexity use it.
    - `[script]`: a script in the recipe directory that pins the release itself (grok-bot's
      `update-pkgver.sh`).
    - Neither: the recipe's `.nvchecker.toml` entry. pkgver moves to what nvchecker reports, `[vars]`

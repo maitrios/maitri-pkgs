@@ -19,7 +19,7 @@ done
 mkdir -p .nvchecker
 
 # 1. Baseline = the evaluated pkgver of every PKGBUILD (sourced so computed versions
-#    like 1password-beta's _tarver and limine-mkinitcpio-hook's _pkgver resolve).
+#    like limine-mkinitcpio-hook's _pkgver resolve).
 python3 - <<'PY' > .nvchecker/oldver.json
 import json, os, subprocess, pathlib
 
