@@ -152,6 +152,18 @@ fi
 if [[ -n $waived ]]; then
   gh pr comment "$pr" --body "Merging on @$reviewer's approval of ${head:0:7} at $approved_at, which came after $waived asked for a human. Every other check passed." >/dev/null
 fi
-gh pr merge "$pr" --squash --delete-branch --match-head-commit "$head"
+# Approving several updates at once starts a run for each, and GitHub refuses
+# a merge when another one has just moved the base. Try again after a pause.
+for attempt in 1 2 3 4 5; do
+  if output=$(gh pr merge "$pr" --squash --delete-branch --match-head-commit "$head" 2>&1); then
+    break
+  fi
+  if [[ $output != *"Base branch was modified"* ]] || (( attempt == 5 )); then
+    echo "$output" >&2
+    exit 1
+  fi
+  echo "#$pr: the base moved during the merge, retrying (attempt $attempt)"
+  sleep $(( attempt * 10 ))
+done
 gh workflow run build-pkgs.yml --ref "$base"
 echo "merged #$pr and started build-pkgs.yml on $base"
