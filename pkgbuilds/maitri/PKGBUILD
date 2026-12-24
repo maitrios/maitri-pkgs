@@ -10,10 +10,10 @@
 #    provenance only (empty when cut from a bare commit). maitri and
 #    maitri-settings must always carry identical _tag/_commit/pkgver/pkgrel.
 pkgname='maitri'
-_tag='v0.9.0'
-_commit='c3a063186d93ae6e6e90acf2904506888a1552bd'
-pkgver=0.9.0
-pkgrel=2
+_tag='v0.9.1'
+_commit='4a9bcb2e55316cb74698bc970108980ac7408535'
+pkgver=0.9.1
+pkgrel=1
 pkgdesc='A beautiful, opinionated Arch Linux desktop by Kindness, grown from Omarchy'
 arch=('x86_64')
 url='https://github.com/maitrios/maitri'
