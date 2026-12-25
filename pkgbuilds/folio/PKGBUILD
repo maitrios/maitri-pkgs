@@ -2,8 +2,8 @@
 # Contributor: David Heinemeier Hansson <david@hey.com>
 
 pkgname=folio
-pkgver=0.8.3
-pkgrel=2
+pkgver=0.8.7
+pkgrel=1
 pkgdesc="Files: maitri's file manager, quiet, keyboard-first and following the theme"
 arch=('x86_64' 'aarch64')
 url='https://github.com/omacom/folio'
@@ -39,7 +39,7 @@ makedepends=('cmake' 'gcc' 'make')
 checkdepends=('jq' 'poppler')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
         'maitri.svg')
-sha256sums=('90cc4cb7dd5e2f4f8e92e3046930016b4aee515b6c428e2c49d18fca8c249e0f'
+sha256sums=('a86ef55981056b302e5bf60cf2070c68ebd974c3077f47fd0e39a6c343278970'
             '06dac408fe4e37ca1458c075f1e329776cd25f754cc4f3f6abaf3bb82c17b19e')
 
 prepare() {
