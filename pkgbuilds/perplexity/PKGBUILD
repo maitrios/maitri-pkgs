@@ -5,7 +5,7 @@
 # from that repository's signed package index (.maitri/upstream.toml).
 
 pkgname=perplexity
-pkgver=26.12.2+build25
+pkgver=26.12.2+build26
 pkgrel=1
 pkgdesc="Official Perplexity desktop app"
 arch=('x86_64' 'aarch64')
@@ -81,8 +81,8 @@ source_x86_64=("${_deb_x86_64}::${_pool}/${_deb_x86_64//+/%2B}")
 source_aarch64=("${_deb_aarch64}::${_pool}/${_deb_aarch64//+/%2B}")
 noextract=("${_deb_x86_64}" "${_deb_aarch64}")
 sha256sums=('b180ca6fbd268712a277a34d4215f176001c0031a4f6360686458623f47fad65')
-sha256sums_x86_64=('42eb7b4364565db69d6b7e9d79cb6b176c405938750f9f3151c0cacfc28002bf')
-sha256sums_aarch64=('115f8f21f52ad0e4ad962b9e30e9c3fbbec710aadc57990e436af1811c31407a')
+sha256sums_x86_64=('2d02849fc03fc0e2c332417a31f3d5fba9f2d1078457e48a41999396d4e17884')
+sha256sums_aarch64=('e51172cd27696d8646b9db2238624c3c47a21e4213a0cdd1ad19be9a8929600c')
 
 package() {
   cd "${srcdir}"
