@@ -1,8 +1,8 @@
 # Maintainer: Kindness <c@k7.dev>
 # Contributor: David Heinemeier Hansson <david@hey.com>
 pkgname=maitri-local-ai
-pkgver=0.22.0
-pkgrel=2
+pkgver=0.30.0
+pkgrel=1
 pkgdesc="Run open models locally for maitri's coding agents, with curated recipes per machine"
 arch=('any')
 url="https://github.com/omacom/omarchy-local-ai"
@@ -12,7 +12,7 @@ depends=('python' 'systemd')
 optdepends=('podman: runs the models as rootless containers'
             'crun: the container runtime the models use')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('3ac8c28bd4b220c37bd42c6d2313185c43e413ecaab8ba761c034dded46ef921')
+sha256sums=('64f780886ab2c1386363253103908127c6a1a1d605a11c7e03bddc0000d3669b')
 
 prepare() {
   cd "$srcdir/${url##*/}-$pkgver"
