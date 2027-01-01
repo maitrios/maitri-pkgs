@@ -24,15 +24,42 @@ jobs:
     timeout-minutes: 90
     permissions:
       contents: write
+      id-token: write
+    env:
+      R2_BUCKET: ${{ vars.MAITRI_PKGS_R2_BUCKET }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Read access to maitrios' private repos for makepkg (maitrios-sources.sh).
+      # Without the App's variable the sources are read anonymously, as while
+      # the repos were public.
+      - name: Token for maitrios sources
+        id: maitrios
+        if: vars.MAITRI_CI_APP_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.MAITRI_CI_APP_ID }}
+          private-key: ${{ secrets.MAITRI_CI_APP_PRIVATE_KEY }}
+          owner: maitrios
+          permission-contents: read
+
+      # pacman reads [maitri] through pkgs.maitri.k7.dev once MAITRI_GATEWAY_URL
+      # is set; until then gateway-token.sh server gives the GitHub release URL.
+      - name: Sign in to the package gateway
+        id: gateway
+        if: vars.MAITRI_GATEWAY_URL != ''
+        env:
+          MAITRI_GATEWAY: ${{ vars.MAITRI_GATEWAY_URL }}
+        run: echo "token=$(bash .github/gateway-token.sh mint)" >>"$GITHUB_OUTPUT"
 
       - name: Resolve the maitri commit to build
         id: sha
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MAITRIOS_TOKEN: ${{ steps.maitrios.outputs.token }}
         run: |
           pacman -Syu --noconfirm --needed git github-cli jq
+          bash .github/maitrios-sources.sh setup
           sha="${{ github.event.client_payload.sha }}"
           [[ -n $sha ]] || sha=$(git ls-remote https://github.com/maitrios/maitri.git refs/heads/main | cut -f1)
           short=${sha:0:7}
@@ -48,6 +75,9 @@ jobs:
 
       - name: Build the dev pair
         if: steps.sha.outputs.skip != 'true'
+        env:
+          GATEWAY_TOKEN: ${{ steps.gateway.outputs.token }}
+          MAITRI_GATEWAY: ${{ vars.MAITRI_GATEWAY_URL }}
         run: |
           pacman -Syu --noconfirm --needed base-devel git sudo pacman-contrib
           useradd -m builder
@@ -55,6 +85,9 @@ jobs:
           install -d -o builder /work/repo
           cp -r pkgbuilds/maitri-settings-dev pkgbuilds/maitri-dev /work/
           chown -R builder:builder /work
+          # The maitri checkout downloads with the token; no build() ever sees it.
+          sudo -u builder bash .github/maitrios-sources.sh prefetch /work/maitri-settings-dev /work/maitri-dev || true
+          bash .github/maitrios-sources.sh teardown
           # The repos below exist for this step alone; the publish step syncs
           # pacman again after the local database is gone.
           cp -a /etc/pacman.conf /work/pacman.conf.pristine
@@ -62,7 +95,7 @@ jobs:
           # maitri-dev depends on packages only this channel ships (maitri-keyring,
           # maitri-fish, the UI font, the limine hooks). Listed after maitri-local
           # so the maitri-settings-dev built here wins over the copy already on edge.
-          printf '\n[maitri]\nSigLevel = Never\nServer = https://github.com/%s/releases/download/edge\n' "${{ github.repository }}" >> /etc/pacman.conf
+          printf '\n[maitri]\nSigLevel = Never\nServer = %s\n' "$(bash .github/gateway-token.sh server edge "$GATEWAY_TOKEN")" >> /etc/pacman.conf
           # pacman refuses every transaction while a configured repo has no
           # database, so seed an empty one and sync before the first makepkg -s
           # asks it to install build dependencies.
@@ -89,6 +122,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           pacman -Syu --noconfirm --needed github-cli jq gnupg sudo
+          if [[ -n $R2_BUCKET ]]; then pacman -S --noconfirm --needed aws-cli-v2; fi
           # Must not fail quietly: publish-channel.sh deletes whatever edge
           # has that is not staged in /work/repo.
           bash .github/release-api.sh fetch edge /work/repo '*.pkg.tar.zst' '*.sig'
@@ -97,3 +131,20 @@ jobs:
           printf '%s' "${{ secrets.MAITRI_GPG_PRIVATE_KEY }}" | sudo -u publisher gpg --batch --import
           install -o publisher -m 755 .github/publish-channel.sh .github/release-api.sh /work/
           sudo -u publisher env GH_TOKEN="$GH_TOKEN" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" GITHUB_SHA="$GITHUB_SHA" GITHUB_RUN_ID="$GITHUB_RUN_ID" GITHUB_SERVER_URL="$GITHUB_SERVER_URL" bash /work/publish-channel.sh edge
+
+      - name: Mirror to R2
+        if: steps.sha.outputs.skip != 'true' && env.R2_BUCKET != ''
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.MAITRI_PKGS_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.MAITRI_PKGS_R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.MAITRI_PKGS_R2_ENDPOINT }}
+        run: |
+          install -o publisher -m 755 .github/mirror-r2.sh /work/
+          sudo -u publisher env R2_BUCKET="$R2_BUCKET" R2_ENDPOINT="$R2_ENDPOINT" R2_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" R2_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" bash /work/mirror-r2.sh edge
+
+      - name: Revoke the gateway token
+        if: always() && steps.gateway.outputs.token != ''
+        env:
+          MAITRI_GATEWAY: ${{ vars.MAITRI_GATEWAY_URL }}
+          TOKEN: ${{ steps.gateway.outputs.token }}
+        run: bash .github/gateway-token.sh revoke "$TOKEN" || true

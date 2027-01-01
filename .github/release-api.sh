@@ -5,10 +5,10 @@
 #   release-api.sh fetch <channel> <dir> <glob>...  # download matching assets
 #   release-api.sh list <channel>                    # assets as name/id/sha256/url TSV
 #
-# GITHUB_TOKEN gets 1,000 API requests an hour for the repository, and every
-# asset upload, delete and metered download is one request. Back-to-back
-# publishes (a pkgbuilds push plus the maitri-dev builds) blew that budget, so
-# everything here spends as few requests as it can and waits out the bucket
+# GITHUB_TOKEN gets 1,000 API requests an hour for the repository (15,000 on
+# an enterprise-owned one, as maitrios is), and every asset upload, delete and
+# download is one request. Back-to-back publishes (a pkgbuilds push plus the
+# maitri-dev builds) blew that budget, so everything here spends as few requests as it can and waits out the bucket
 # instead of failing when it is empty.
 set -euo pipefail
 
@@ -73,7 +73,10 @@ assets_tsv() {
 
 fetch_one() {
   local dir=$1 name=$2 sha=$3 url=$4 got
-  if ! curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 -o "$dir/$name.part" "$url"; then
+  local token=${GH_TOKEN:-${GITHUB_TOKEN:-}} auth=()
+  [[ -n $token ]] && auth=(-H "Authorization: Bearer $token")
+  if ! curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 "${auth[@]}" \
+    -H 'Accept: application/octet-stream' -o "$dir/$name.part" "$url"; then
     echo "download failed: $name" >&2
     rm -f "$dir/$name.part"
     return 1
@@ -89,12 +92,12 @@ fetch_one() {
 export -f fetch_one
 
 # fetch_assets <channel> <dir> <glob>...
-# Download the channel's assets matching any glob into dir. The repository is
-# public, so the release download URLs are served without touching the API:
-# one listing request replaces the request per asset that `gh release
-# download` spends. Files already in dir are left alone, so whatever a run
-# built (or fetched from stable first) wins over the release copy. Every
-# download is checked against the asset's sha256.
+# Download the channel's assets matching any glob into dir, through the API's
+# asset URL so it works on a private repository too (curl drops the token on
+# the redirect to the storage host). Each download is one API request. Files
+# already in dir are left alone, so whatever a run built (or fetched from
+# stable first) wins over the release copy. Every download is checked against
+# the asset's sha256.
 fetch_assets() {
   local channel=$1 dir=$2 json name id sha url g
   shift 2
@@ -110,7 +113,7 @@ fetch_assets() {
     for g in "$@"; do
       # shellcheck disable=SC2053
       if [[ $name == $g ]]; then
-        printf '%s %s %s\n' "$name" "${sha:--}" "$url" >>"$tmp/fetch.txt"
+        printf '%s %s %s\n' "$name" "${sha:--}" "https://api.github.com/repos/$repo/releases/assets/$id" >>"$tmp/fetch.txt"
         break
       fi
     done

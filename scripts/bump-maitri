@@ -46,7 +46,9 @@ resolve_tag_commit() {
 published_stable_version() {
   local tmp
   tmp=$(mktemp -d)
-  if curl -fsSL "$STABLE_DB?nocache=$(date +%s)" -o "$tmp/maitri.db.tar.gz" 2>/dev/null; then
+  # gh reads the private release with your login; curl covers a machine without gh.
+  if gh release download stable -R maitrios/maitri-pkgs -p maitri.db.tar.gz -D "$tmp" 2>/dev/null ||
+    curl -fsSL "$STABLE_DB?nocache=$(date +%s)" -o "$tmp/maitri.db.tar.gz" 2>/dev/null; then
     tar -xzOf "$tmp/maitri.db.tar.gz" --wildcards 'maitri-[0-9]*/desc' 2>/dev/null |
       awk '/^%VERSION%$/ { getline; print; exit }'
   fi
