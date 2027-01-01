@@ -49,6 +49,12 @@ prepare() {
   find src tests -type f \( -name '*.cpp' -o -name '*.h' -o -name '*.qml' -o -name '*.json' -o -name '*.md' \) \
     -exec sed -i 's/omarchy/maitri/g; s/Omarchy/maitri/g; s/OMARCHY/MAITRI/g' {} +
   sed -i 's/omarchy/maitri/g; s/Omarchy/maitri/g' CMakeLists.txt
+  # Since 0.8.7 CMakeLists.txt reads share/org.omarchy.folio.FileManager1.service, which the sed above renames.
+  for service in share/org.omarchy.*.service; do
+    if [[ -e $service ]]; then
+      mv "$service" "${service/org.omarchy./org.maitri.}"
+    fi
+  done
   sed -i -e 's/omarchy/maitri/g; s/Omarchy/maitri/g' \
     -e 's|github.com/omacom/maitri-pkgs|github.com/maitrios/maitri-pkgs|g' README.md docs/*.md
   # Keep the brand lowercase in Home while preserving other folder labels.
