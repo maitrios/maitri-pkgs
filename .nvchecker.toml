@@ -416,7 +416,7 @@ include_regex = '^[0-9]+\.[0-9]+\.[0-9]+$'
 # Checked by hand: maitri-nvim (LazyVim starter pin), maitri-dev, linux-ptl (Arch kernel patch set),
 # ttf-ia-writer (pkgver is the pinned commit's date plus a revision count, which no feed publishes;
 # the AUR package is seven years behind the fonts we ship),
-# dell-xps13-sidecar-amps, hermes-desktop (omarchy-pkgs date pin),
+# dell-xps13-sidecar-amps, hermes-desktop (omarchy-pkgs pins the tag commit and the pnpm release),
 # perplexity (https://packages.perplexity.ai/deb/dists/stable/main/binary-amd64/Packages carries the
 # version without the +buildNNNN suffix the .deb filename needs, so nvcmp cannot compare it;
 # scripts/update-packages reads the suffix from the index's Filename instead).
