@@ -37,3 +37,13 @@ Automatic: every push to maitri `main` rebuilds `maitri-dev` and `maitri-setting
   be on, since `update-packages.yml` opens its PRs with `GITHUB_TOKEN`.
 - In maitrios/maitri: `MAITRI_PKGS_DISPATCH_TOKEN` (secret), a fine-grained PAT with
   `contents: write` on this repo, used by `notify-pkgs.yml`.
+- `MAITRI_PKGS_R2_BUCKET` (variable) and `MAITRI_PKGS_R2_ACCESS_KEY_ID`,
+  `MAITRI_PKGS_R2_SECRET_ACCESS_KEY`, `MAITRI_PKGS_R2_ENDPOINT` (secrets): the R2 mirror behind
+  pkgs.maitri.k7.dev. Without the variable the publish jobs skip the mirror.
+- `MAITRI_CI_APP_ID` (org variable) and `MAITRI_CI_APP_PRIVATE_KEY` (org secret): the `maitri-ci`
+  App, Contents: read on maitrios. Builds use its token to fetch maitrios' own sources once the repos
+  are private (`.github/maitrios-sources.sh`); the token is dropped before any `build()` runs.
+  Without the variable the sources are fetched anonymously.
+- `MAITRI_GATEWAY_URL` (org variable, `https://pkgs.maitri.k7.dev`): when set, CI's pacman reads
+  `[maitri]` through the gateway with a short-lived token from the job's OIDC token
+  (`.github/gateway-token.sh`); otherwise it reads the GitHub releases.

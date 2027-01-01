@@ -9,6 +9,12 @@ Release per channel.
 Server = https://github.com/maitrios/maitri-pkgs/releases/download/stable
 ```
 
+Each publish also mirrors the channel to a private R2 bucket (`.github/mirror-r2.sh`: packages and
+signatures, then the databases, then stale files), which `https://pkgs.maitri.k7.dev` serves to
+signed-in machines (`k7lab/maitrios`, `apps/pkgs`), along with the public signing key at
+`/keyring/maitri.gpg`. Once the repos are private, machines read the gateway; the releases stay the
+build cache and the source of truth.
+
 ## Channels
 
 | Channel | Release tag | Contents |

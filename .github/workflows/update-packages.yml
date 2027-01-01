@@ -41,13 +41,29 @@ jobs:
         with:
           persist-credentials: false
 
-      # makepkg, and so updpkgsums, refuses to run as root.
+      # Read access to maitrios' private repos for makepkg (maitrios-sources.sh).
+      # Without the App's variable the sources are read anonymously, as while
+      # the repos were public.
+      - name: Token for maitrios sources
+        id: maitrios
+        if: vars.MAITRI_CI_APP_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.MAITRI_CI_APP_ID }}
+          private-key: ${{ secrets.MAITRI_CI_APP_PRIVATE_KEY }}
+          owner: maitrios
+          permission-contents: read
+
+      # makepkg, and so updpkgsums, refuses to run as root. nvchecker reads
+      # maitrios' own repos with the App's token when there is one.
       - name: Look for upstream releases
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ steps.maitrios.outputs.token || github.token }}
+          MAITRIOS_TOKEN: ${{ steps.maitrios.outputs.token }}
           PACKAGES: ${{ inputs.packages }}
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          bash .github/maitrios-sources.sh setup
           useradd -m updater
           chown -R updater: .
           # shellcheck disable=SC2086
@@ -57,11 +73,14 @@ jobs:
         id: plan
         env:
           FORCE: ${{ inputs.packages }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p updates/patches
           mv report.json updates/
           : >updates/unchanged.txt
-          git fetch --no-tags origin '+refs/heads/auto/*:refs/remotes/origin/auto/*' || true
+          # The checkout kept no credentials, and a private repo refuses an anonymous fetch.
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" \
+            fetch --no-tags origin '+refs/heads/auto/*:refs/remotes/origin/auto/*' || true
           for name in $(jq -r '.[] | select(.status == "updated") | .name' updates/report.json); do
             # A first rebuilt-against.json is untracked; diff ignores it unless intended to add.
             git add -N -- "pkgbuilds/$name"
@@ -94,10 +113,33 @@ jobs:
     timeout-minutes: 350
     permissions:
       contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # Read access to maitrios' private repos for makepkg (maitrios-sources.sh).
+      # Without the App's variable the sources are read anonymously, as while
+      # the repos were public.
+      - name: Token for maitrios sources
+        id: maitrios
+        if: vars.MAITRI_CI_APP_ID != ''
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          app-id: ${{ vars.MAITRI_CI_APP_ID }}
+          private-key: ${{ secrets.MAITRI_CI_APP_PRIVATE_KEY }}
+          owner: maitrios
+          permission-contents: read
+
+      # pacman reads [maitri] through pkgs.maitri.k7.dev once MAITRI_GATEWAY_URL
+      # is set; until then gateway-token.sh server gives the GitHub release URL.
+      - name: Sign in to the package gateway
+        id: gateway
+        if: vars.MAITRI_GATEWAY_URL != ''
+        env:
+          MAITRI_GATEWAY: ${{ vars.MAITRI_GATEWAY_URL }}
+        run: echo "token=$(bash .github/gateway-token.sh mint)" >>"$GITHUB_OUTPUT"
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -125,12 +167,26 @@ jobs:
         id: build
         env:
           PACKAGE: ${{ matrix.package }}
+          MAITRIOS_TOKEN: ${{ steps.maitrios.outputs.token }}
+          GATEWAY_TOKEN: ${{ steps.gateway.outputs.token }}
+          MAITRI_GATEWAY: ${{ vars.MAITRI_GATEWAY_URL }}
         run: |
+          MAITRI_SERVER=$(bash .github/gateway-token.sh server stable "$GATEWAY_TOKEN")
+          export MAITRI_SERVER
           docker run --rm \
+            -e MAITRIOS_TOKEN -e MAITRI_SERVER \
             -v "$PWD/pkgbuilds/$PACKAGE:/work/recipe:ro" \
             -v "$PWD/pkgbuilds/maitri-keyring:/work/keyring:ro" \
             -v "$PWD/.github/verify-package.sh:/work/verify-package.sh:ro" \
+            -v "$PWD/.github/maitrios-sources.sh:/work/maitrios-sources.sh:ro" \
             archlinux:latest bash /work/verify-package.sh /work/recipe /work/keyring
+
+      - name: Revoke the gateway token
+        if: always() && steps.gateway.outputs.token != ''
+        env:
+          MAITRI_GATEWAY: ${{ vars.MAITRI_GATEWAY_URL }}
+          TOKEN: ${{ steps.gateway.outputs.token }}
+        run: bash .github/gateway-token.sh revoke "$TOKEN" || true
 
       - name: Record the result
         if: always()

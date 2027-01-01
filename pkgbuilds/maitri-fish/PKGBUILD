@@ -10,14 +10,16 @@ license=('MIT')
 depends=('fish' 'fish-pure-prompt' 'eza' 'mise' 'zoxide' 'fzf' 'fd' 'bat')
 options=('!debug')
 install=maitri-fish.install
-source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz"
+# A git source, not the tag's archive: a private repo's archive URL only answers
+# a browser session, while git takes the CI token (.github/maitrios-sources.sh).
+source=("${pkgname}::git+${url}.git#tag=v${pkgver}"
         "fzf.fish-v10.3.tar.gz::https://github.com/PatrickF1/fzf.fish/archive/refs/tags/v10.3.tar.gz"
         "fish-async-prompt-v1.3.0.tar.gz::https://github.com/acomagu/fish-async-prompt/archive/refs/tags/v1.3.0.tar.gz")
-sha256sums=('a7b8aba8362b2cef6814efaed4c40eeaa119755887fd9726f4a031fd4c68c94a'
+sha256sums=('SKIP'
             'a0d56e974b8d5144c3262dcf87630c8886407d28a2f9e626e46bc18199fe6f97'
             'b6baf0f756b301d13ad3cad065b783d0c4d14aee9f8cc6c1b25b28fb485bc1f6')
 package() {
-  cd "${srcdir}/${pkgname}-${pkgver}"
+  cd "${srcdir}/${pkgname}"
 
   # Install fzf.fish to vendor directories
   install -dm755 "${pkgdir}/usr/share/fish/vendor_conf.d"

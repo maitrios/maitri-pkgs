@@ -5,7 +5,10 @@
 #
 #   verify-package.sh <recipe dir> <maitri-keyring recipe dir>
 #
-# Dependencies resolve from Arch and the published [maitri] stable channel.
+# Dependencies resolve from Arch and the published [maitri] stable channel:
+# MAITRI_SERVER, when set, is its Server URL (the gateway, with a CI token;
+# see gateway-token.sh). MAITRIOS_TOKEN lets makepkg fetch maitrios' own
+# sources before the build (see maitrios-sources.sh).
 # PKGEXT skips the recipes' maximum zstd, since nothing built here ships.
 set -euo pipefail
 
@@ -19,7 +22,7 @@ pacman-key --add "$keyring/maitri.gpg" >/dev/null
 while IFS=: read -r fpr _; do
   [[ -n $fpr ]] && pacman-key --lsign-key "$fpr" >/dev/null
 done <"$keyring/maitri-trusted"
-printf '\n[maitri]\nServer = https://github.com/maitrios/maitri-pkgs/releases/download/stable\n' >>/etc/pacman.conf
+printf '\n[maitri]\nServer = %s\n' "${MAITRI_SERVER:-https://github.com/maitrios/maitri-pkgs/releases/download/stable}" >>/etc/pacman.conf
 pacman -Syu --noconfirm --needed --noprogressbar base-devel git sudo
 printf 'MAKEFLAGS="-j%s"\n' "$(nproc)" >>/etc/makepkg.conf
 
@@ -28,6 +31,9 @@ printf 'builder ALL=(ALL) NOPASSWD: ALL\n' >/etc/sudoers.d/builder
 cp -r "$recipe" /build
 chown -R builder:builder /build
 cd /build
+bash "$(dirname "$0")/maitrios-sources.sh" setup
+sudo -u builder bash "$(dirname "$0")/maitrios-sources.sh" prefetch /build || true
+bash "$(dirname "$0")/maitrios-sources.sh" teardown
 sudo -u builder env PKGEXT=.pkg.tar makepkg -s --noconfirm --noprogressbar --skippgpcheck
 
 # /bin, /lib, /usr/sbin and friends are symlinks the filesystem package owns;
