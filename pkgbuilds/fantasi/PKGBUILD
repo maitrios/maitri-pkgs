@@ -2,8 +2,8 @@
 # Contributor: David Heinemeier Hansson <david@hey.com>
 
 pkgname=fantasi
-pkgver=0.3.4
-pkgrel=2
+pkgver=0.4.1
+pkgrel=1
 pkgdesc='Make and change images with maitri local image models'
 arch=('x86_64' 'aarch64')
 url='https://github.com/omacom/fantasi'
@@ -33,7 +33,7 @@ checkdepends=(
   'noto-fonts'
 )
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('35c55e6aa236847b1759fe8e8fff0dae7f278fc77250edd43d410107bcf5f372')
+sha256sums=('9acebc4541f78aab284334b994ea8848338c180fbdf2b5352222e46d3f492265')
 
 prepare() {
   cd "$srcdir/$pkgname-$pkgver"
